@@ -207,12 +207,11 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
     setIsTradeModalOpen(false);
   };
 
-  const handleOpenApp = (app: ConnectedAppItem) => {
+  const handleMarkAppOpened = (app: ConnectedAppItem) => {
     onUpdateApp({
       ...app,
       lastOpened: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
     });
-    window.open(app.url, '_blank', 'noopener,noreferrer');
   };
 
   const renderAppIcon = (iconType: string, accentColor?: string) => {
@@ -380,10 +379,13 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
               .filter((a) => a.isTradingApp)
               .slice(0, 6)
               .map((app) => (
-                <div
+                <a
                   key={app.id}
-                  onClick={() => handleOpenApp(app)}
-                  className="p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition-all group relative overflow-hidden"
+                  href={app.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => handleMarkAppOpened(app)}
+                  className="p-3 rounded-xl bg-slate-900/80 hover:bg-slate-800/90 border border-slate-800 hover:border-rose-500/50 cursor-pointer transition-all group relative overflow-hidden block"
                 >
                   <div className="flex items-center justify-between mb-2">
                     <div className="w-8 h-8 rounded-lg bg-slate-950 flex items-center justify-center border border-slate-800">
@@ -398,7 +400,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
                     <ArrowUpRight className="w-3 h-3 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </h3>
                   <p className="text-[10px] text-slate-400 line-clamp-1 mt-0.5">{app.description}</p>
-                </div>
+                </a>
               ))}
           </div>
 
@@ -658,13 +660,16 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
                     {app.lastOpened ? `Opened ${app.lastOpened}` : 'Ready to launch'}
                   </span>
 
-                  <button
-                    onClick={() => handleOpenApp(app)}
+                  <a
+                    href={app.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => handleMarkAppOpened(app)}
                     className="px-3.5 py-1.5 rounded-xl bg-slate-800 hover:bg-rose-600 text-slate-200 hover:text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition-all shadow"
                   >
                     <span>Launch</span>
                     <ExternalLink className="w-3.5 h-3.5" />
-                  </button>
+                  </a>
                 </div>
               </div>
             ))}

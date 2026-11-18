@@ -11,17 +11,38 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png'],
+        includeAssets: ['icon.svg', 'apple-touch-icon.png', 'pwa-192x192.png', 'pwa-512x512.png', 'pwa-maskable-512x512.png'],
         manifest: {
           id: '/',
-          name: 'Vampiee AI - Desktop Assistant & Wealth Sync',
+          name: 'Vampiee AI - Desktop Companion & Wealth Sync',
           short_name: 'Vampiee',
-          description: 'Your desktop companion AI that synchronizes all your AI models, tracks investments, grows monetization income streams, and orchestrates daily work with voice command.',
+          description: 'Downloadable desktop AI companion that navigates your laptop, floats over other apps, tracks wealth, and syncs all AI models.',
           theme_color: '#090a10',
           background_color: '#090a10',
           display: 'standalone',
+          display_override: ['window-controls-overlay', 'standalone'],
           start_url: '/',
           scope: '/',
+          shortcuts: [
+            {
+              name: 'Laptop Companion & Overlay',
+              short_name: 'Laptop Hub',
+              description: 'Open Laptop Navigator, Always-on-Top Overlay, and Desktop Agent',
+              url: '/?tab=laptop',
+            },
+            {
+              name: 'Trading & Real Apps',
+              short_name: 'Trading',
+              description: 'Launch TradingView charts and real exchanges',
+              url: '/?tab=apps',
+            },
+            {
+              name: 'Voice Terminal',
+              short_name: 'Voice AI',
+              description: 'Speak directly with Vampiee AI',
+              url: '/?tab=chat',
+            },
+          ],
           icons: [
             {
               src: '/pwa-192x192.png',
@@ -43,6 +64,39 @@ export default defineConfig(() => {
             },
           ],
         },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2}'],
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'google-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+            {
+              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'gstatic-fonts-cache',
+                expiration: {
+                  maxEntries: 10,
+                  maxAgeSeconds: 60 * 60 * 24 * 365,
+                },
+                cacheableResponse: {
+                  statuses: [0, 200],
+                },
+              },
+            },
+          ],
+        },
         devOptions: {
           enabled: true,
           type: 'module',
@@ -55,7 +109,7 @@ export default defineConfig(() => {
       },
     },
     server: {
-      hmr: process.env.DISABLE_HMR !== 'true',
+      hmr: false,
       watch: process.env.DISABLE_HMR === 'true' ? null : {},
     },
   };

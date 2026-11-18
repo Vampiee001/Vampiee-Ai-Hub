@@ -18,6 +18,7 @@ import {
   HelpCircle,
   X,
   LineChart,
+  Laptop,
 } from 'lucide-react';
 import { ActiveTab, ViewMode, AvatarStyle } from '../types';
 import { PWAInstallButton } from './PWAInstallButton';
@@ -55,6 +56,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: 'chat', label: 'Voice & Terminal', icon: <MessageSquare className="w-4 h-4" /> },
+    { id: 'laptop', label: 'Laptop & Overlay', icon: <Laptop className="w-4 h-4 text-purple-400" />, badge: 'Agent' },
     { id: 'apps', label: 'Trading & Apps', icon: <LineChart className="w-4 h-4 text-emerald-400" />, badge: 'Live Real' },
     { id: 'music', label: 'Daily Music & Spotify', icon: <Music className="w-4 h-4 text-rose-400" />, badge: 'Studio' },
     { id: 'contacts', label: 'Google Contacts', icon: <Users className="w-4 h-4" />, badge: 'OAuth' },

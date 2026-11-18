@@ -12,7 +12,7 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
 
 // Initialize GoogleGenAI server-side with telemetry header
 const ai = new GoogleGenAI({
@@ -43,7 +43,7 @@ Capabilities:
 
 // Resilient helper with fallback for transient high-demand spikes
 async function generateVampieeContent(params: {
-  contents: string;
+  contents: any;
   systemInstruction?: string;
   temperature?: number;
 }) {
@@ -538,12 +538,593 @@ app.post('/api/vampiee/music/lyria', async (req, res) => {
   }
 });
 
+// Analyze screenshot from another laptop app (Screen Vision Sync)
+app.post('/api/vampiee/vision-analyze', async (req, res) => {
+  try {
+    const { imageBase64, mimeType = 'image/jpeg', question } = req.body;
+    if (!imageBase64) {
+      return res.status(400).json({ error: 'Screen capture image is required' });
+    }
+
+    const promptText = `
+The user is sharing a live window or screen from another application on their laptop with you.
+User question/task: ${question || 'Look at what is inside this app right now, summarize what you see, and give smart, actionable insights or next steps.'}
+
+Respond as Vampiee with sharp, specific observations referencing actual numbers, UI elements, code, charts, or text visible in the shared window.
+Keep a concise spokenSummary ready too.
+`;
+
+    const response = await generateVampieeContent({
+      contents: {
+        parts: [
+          {
+            inlineData: {
+              data: imageBase64,
+              mimeType,
+            },
+          },
+          { text: promptText },
+        ],
+      },
+      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      temperature: 0.4,
+    });
+
+    const analysis = response.text || 'Screen analyzed successfully.';
+    const spokenSummary = analysis.split('\n')[0].replace(/[*#_`]/g, '').slice(0, 140);
+
+    res.json({
+      analysis,
+      spokenSummary,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    console.error('Error in /api/vampiee/vision-analyze:', error);
+    res.status(500).json({ error: 'Failed to analyze shared app screen', details: error.message });
+  }
+});
+
+// Analyze file inspected from user's laptop filesystem
+app.post('/api/vampiee/analyze-file', async (req, res) => {
+  try {
+    const { fileName, filePath, content, question } = req.body;
+    if (!fileName || content === undefined) {
+      return res.status(400).json({ error: 'File name and content are required' });
+    }
+
+    const truncated = String(content).slice(0, 60000);
+    const prompt = `
+The user navigated into a file on their laptop and sent it to you for analysis.
+- File Name: ${fileName}
+- Path: ${filePath || fileName}
+- Question / Goal: ${question || 'Analyze this file, explain what it contains, spot any issues/opportunities, and suggest next actions.'}
+
+[FILE CONTENT START]
+${truncated}
+[FILE CONTENT END]
+`;
+
+    const response = await generateVampieeContent({
+      contents: prompt,
+      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      temperature: 0.4,
+    });
+
+    const analysis = response.text || 'File reviewed.';
+    const spokenSummary = analysis.split('\n')[0].replace(/[*#_`]/g, '').slice(0, 140);
+
+    res.json({
+      analysis,
+      spokenSummary,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (error: any) {
+    console.error('Error in /api/vampiee/analyze-file:', error);
+    res.status(500).json({ error: 'Failed to analyze laptop file', details: error.message });
+  }
+});
+
+// Minimal zero-dependency PKZIP Store archive builder for downloadable desktop bundles
+function buildZipArchive(files: Array<{ name: string; content: string | Buffer }>): Buffer {
+  const crcTable = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) {
+      c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    }
+    crcTable[i] = c >>> 0;
+  }
+
+  const crc32 = (buf: Buffer): number => {
+    let crc = 0xffffffff;
+    for (let i = 0; i < buf.length; i++) {
+      crc = crcTable[(crc ^ buf[i]) & 0xff] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xffffffff) >>> 0;
+  };
+
+  const localParts: Buffer[] = [];
+  const centralParts: Buffer[] = [];
+  let offset = 0;
+
+  for (const file of files) {
+    const nameBuf = Buffer.from(file.name, 'utf8');
+    const dataBuf = Buffer.isBuffer(file.content) ? file.content : Buffer.from(file.content, 'utf8');
+    const crc = crc32(dataBuf);
+
+    // Local File Header (30 bytes + filename)
+    const localHeader = Buffer.alloc(30);
+    localHeader.writeUInt32LE(0x04034b50, 0);
+    localHeader.writeUInt16LE(20, 4); // version needed
+    localHeader.writeUInt16LE(0, 6); // flags
+    localHeader.writeUInt16LE(0, 8); // compression method: store
+    localHeader.writeUInt16LE(0, 10); // mod time
+    localHeader.writeUInt16LE(0x5421, 12); // mod date
+    localHeader.writeUInt32LE(crc, 14);
+    localHeader.writeUInt32LE(dataBuf.length, 18);
+    localHeader.writeUInt32LE(dataBuf.length, 22);
+    localHeader.writeUInt16LE(nameBuf.length, 26);
+    localHeader.writeUInt16LE(0, 28); // extra len
+
+    localParts.push(localHeader, nameBuf, dataBuf);
+
+    // Central Directory Header (46 bytes + filename)
+    const centralHeader = Buffer.alloc(46);
+    centralHeader.writeUInt32LE(0x02014b50, 0);
+    centralHeader.writeUInt16LE(20, 4); // version made by
+    centralHeader.writeUInt16LE(20, 6); // version needed
+    centralHeader.writeUInt16LE(0, 8); // flags
+    centralHeader.writeUInt16LE(0, 10); // compression: store
+    centralHeader.writeUInt16LE(0, 12); // mod time
+    centralHeader.writeUInt16LE(0x5421, 14); // mod date
+    centralHeader.writeUInt32LE(crc, 16);
+    centralHeader.writeUInt32LE(dataBuf.length, 20);
+    centralHeader.writeUInt32LE(dataBuf.length, 24);
+    centralHeader.writeUInt16LE(nameBuf.length, 28);
+    centralHeader.writeUInt16LE(0, 30); // extra len
+    centralHeader.writeUInt16LE(0, 32); // comment len
+    centralHeader.writeUInt16LE(0, 34); // disk start
+    centralHeader.writeUInt16LE(0, 36); // internal attrs
+    centralHeader.writeUInt32LE(0, 38); // external attrs
+    centralHeader.writeUInt32LE(offset, 42); // relative offset
+
+    centralParts.push(centralHeader, nameBuf);
+    offset += localHeader.length + nameBuf.length + dataBuf.length;
+  }
+
+  const centralSize = centralParts.reduce((s, b) => s + b.length, 0);
+  const eocd = Buffer.alloc(22);
+  eocd.writeUInt32LE(0x06054b50, 0);
+  eocd.writeUInt16LE(0, 4);
+  eocd.writeUInt16LE(0, 6);
+  eocd.writeUInt16LE(files.length, 8);
+  eocd.writeUInt16LE(files.length, 10);
+  eocd.writeUInt32LE(centralSize, 12);
+  eocd.writeUInt32LE(offset, 16);
+  eocd.writeUInt16LE(0, 20);
+
+  return Buffer.concat([...localParts, ...centralParts, eocd]);
+}
+
+function getAppOrigin(req: express.Request): string {
+  const queryUrl = typeof req.query.appUrl === 'string' && req.query.appUrl.startsWith('http')
+    ? req.query.appUrl
+    : '';
+  if (queryUrl) return queryUrl.replace(/\/+$/, '');
+  const proto = req.headers['x-forwarded-proto'] || req.protocol || 'https';
+  const host = req.headers['x-forwarded-host'] || req.headers.host || 'ais-pre-ovnjcgijsur6qazmtn6ebd-579441318571.europe-west3.run.app';
+  return `${proto}://${host}`;
+}
+
+// Download Windows Instant Desktop App Mode Launcher (.bat)
+app.get('/api/vampiee/download/windows-launcher', (req, res) => {
+  const targetUrl = getAppOrigin(req);
+  const batContent = [
+    '@echo off',
+    'title Vampiee AI - Laptop Desktop Companion',
+    'echo Starting Vampiee Desktop Companion in standalone app window...',
+    `set APP_URL=${targetUrl}`,
+    'if exist "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+    '  start "" "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\msedge.exe" --app=%APP_URL%',
+    '  exit /b',
+    ')',
+    'if exist "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" (',
+    '  start "" "%ProgramFiles%\\Microsoft\\Edge\\Application\\msedge.exe" --app=%APP_URL%',
+    '  exit /b',
+    ')',
+    'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" (',
+    '  start "" "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" --app=%APP_URL%',
+    '  exit /b',
+    ')',
+    'if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" (',
+    '  start "" "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" --app=%APP_URL%',
+    '  exit /b',
+    ')',
+    'start "" "%APP_URL%"',
+  ].join('\r\n');
+
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Content-Disposition', 'attachment; filename="Launch-Vampiee-Windows.bat"');
+  res.send(batContent);
+});
+
+// Download macOS Instant Desktop App Mode Launcher (.command)
+app.get('/api/vampiee/download/mac-launcher', (req, res) => {
+  const targetUrl = getAppOrigin(req);
+  const cmdContent = [
+    '#!/bin/bash',
+    `APP_URL="${targetUrl}"`,
+    'if [ -d "/Applications/Google Chrome.app" ]; then',
+    '  open -na "Google Chrome" --args --app="$APP_URL"',
+    'elif [ -d "/Applications/Microsoft Edge.app" ]; then',
+    '  open -na "Microsoft Edge" --args --app="$APP_URL"',
+    'elif [ -d "/Applications/Brave Browser.app" ]; then',
+    '  open -na "Brave Browser" --args --app="$APP_URL"',
+    'else',
+    '  open "$APP_URL"',
+    'fi',
+  ].join('\n');
+
+  res.setHeader('Content-Type', 'application/octet-stream');
+  res.setHeader('Content-Disposition', 'attachment; filename="Launch-Vampiee-Mac.command"');
+  res.send(cmdContent);
+});
+
+// Download Full Electron Always-On-Top + Local Laptop Agent ZIP Bundle
+app.get('/api/vampiee/download/desktop-bundle', (req, res) => {
+  const targetUrl = getAppOrigin(req);
+
+  const packageJson = JSON.stringify(
+    {
+      name: 'vampiee-desktop-companion',
+      version: '1.0.0',
+      description: 'Vampiee AI Always-On-Top Desktop Overlay & Local Laptop Navigator',
+      main: 'electron-main.cjs',
+      scripts: {
+        start: 'electron .',
+        agent: 'node local-bridge.mjs',
+      },
+      dependencies: {
+        electron: '^33.2.0',
+      },
+    },
+    null,
+    2
+  );
+
+  const localBridgeJs = `// Vampiee Local Laptop Bridge (Zero dependencies - runs with Node.js 18+)
+// Enables Vampiee to navigate files on your laptop, view CPU/RAM, and launch native desktop apps.
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import os from 'node:os';
+import { exec } from 'node:child_process';
+
+const PORT = 3737;
+const HOME = os.homedir();
+
+function sendJson(res, status, data) {
+  res.writeHead(status, {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+  });
+  res.end(JSON.stringify(data));
+}
+
+function readBody(req) {
+  return new Promise((resolve) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => {
+      try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); }
+    });
+  });
+}
+
+function resolveSafePath(inputPath) {
+  if (!inputPath || inputPath === '~') return HOME;
+  if (inputPath.startsWith('~/') || inputPath.startsWith('~\\\\')) {
+    return path.join(HOME, inputPath.slice(2));
+  }
+  return path.resolve(inputPath);
+}
+
+const server = http.createServer(async (req, res) => {
+  if (req.method === 'OPTIONS') {
+    return sendJson(res, 200, { ok: true });
+  }
+
+  const url = new URL(req.url || '/', 'http://127.0.0.1:' + PORT);
+
+  if (url.pathname === '/health') {
+    return sendJson(res, 200, {
+      status: 'connected',
+      hostname: os.hostname(),
+      platform: os.platform(),
+      arch: os.arch(),
+      homeDir: HOME,
+      cpus: os.cpus().length,
+      totalMemGB: +(os.totalmem() / 1073741824).toFixed(1),
+      freeMemGB: +(os.freemem() / 1073741824).toFixed(1),
+      uptimeMinutes: Math.round(os.uptime() / 60),
+    });
+  }
+
+  if (url.pathname === '/fs/list') {
+    try {
+      const target = resolveSafePath(url.searchParams.get('path') || HOME);
+      const entries = fs.readdirSync(target, { withFileTypes: true }).slice(0, 200);
+      const items = entries.map((e) => {
+        const full = path.join(target, e.name);
+        let size = 0;
+        let modified = '';
+        try {
+          const st = fs.statSync(full);
+          size = st.size;
+          modified = st.mtime.toISOString();
+        } catch {}
+        return {
+          name: e.name,
+          path: full,
+          isDirectory: e.isDirectory(),
+          size,
+          modified,
+        };
+      });
+      items.sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory) || a.name.localeCompare(b.name));
+      return sendJson(res, 200, {
+        currentPath: target,
+        parentPath: path.dirname(target),
+        items,
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/fs/read') {
+    try {
+      const target = resolveSafePath(url.searchParams.get('path') || '');
+      const st = fs.statSync(target);
+      if (st.isDirectory()) return sendJson(res, 400, { error: 'Path is a directory' });
+      const content = fs.readFileSync(target, 'utf8').slice(0, 65000);
+      return sendJson(res, 200, {
+        name: path.basename(target),
+        path: target,
+        size: st.size,
+        content,
+      });
+    } catch (err) {
+      return sendJson(res, 400, { error: err.message });
+    }
+  }
+
+  if (url.pathname === '/os/launch' && req.method === 'POST') {
+    const body = await readBody(req);
+    const target = String(body.target || '').trim();
+    const type = String(body.type || 'app');
+    if (!target) return sendJson(res, 400, { error: 'Target is required' });
+
+    const plat = os.platform();
+    let cmd = '';
+
+    if (type === 'open_path' || type === 'url') {
+      if (plat === 'win32') cmd = \`start "" "\${target}"\`;
+      else if (plat === 'darwin') cmd = \`open "\${target}"\`;
+      else cmd = \`xdg-open "\${target}"\`;
+    } else {
+      const appMap = {
+        win32: {
+          explorer: 'explorer',
+          terminal: 'start cmd',
+          vscode: 'code',
+          chrome: 'start chrome',
+          spotify: 'start spotify:',
+          calculator: 'calc',
+          notepad: 'notepad',
+        },
+        darwin: {
+          explorer: 'open ~',
+          terminal: 'open -a Terminal',
+          vscode: 'open -a "Visual Studio Code"',
+          chrome: 'open -a "Google Chrome"',
+          spotify: 'open -a Spotify',
+          calculator: 'open -a Calculator',
+          notepad: 'open -a Notes',
+        },
+        linux: {
+          explorer: 'xdg-open ~',
+          terminal: 'x-terminal-emulator',
+          vscode: 'code',
+          chrome: 'google-chrome',
+          spotify: 'spotify',
+          calculator: 'gnome-calculator',
+          notepad: 'gedit',
+        },
+      };
+      const key = plat === 'win32' || plat === 'darwin' ? plat : 'linux';
+      cmd = appMap[key][target] || target;
+    }
+
+    exec(cmd, (err) => {
+      if (err) return sendJson(res, 500, { error: err.message });
+      return sendJson(res, 200, { ok: true, launched: target });
+    });
+    return;
+  }
+
+  sendJson(res, 404, { error: 'Not found' });
+});
+
+server.listen(PORT, '127.0.0.1', () => {
+  console.log('[Vampiee Local Laptop Agent] Running at http://127.0.0.1:' + PORT);
+  console.log('Vampiee can now navigate folders and open apps inside your laptop!');
+});
+`;
+
+  const electronMainCjs = `const { app, BrowserWindow, globalShortcut, Menu, Tray } = require('electron');
+const path = require('path');
+
+// Start the built-in Local Laptop Bridge so Vampiee can navigate your laptop
+import('./local-bridge.mjs').catch((err) => console.error('Bridge error:', err));
+
+const VAMPIEE_URL = '${targetUrl}';
+let mainWindow = null;
+
+function createWindow() {
+  mainWindow = new BrowserWindow({
+    width: 1240,
+    height: 820,
+    minWidth: 420,
+    minHeight: 540,
+    title: 'Vampiee AI Desktop Companion',
+    backgroundColor: '#090a10',
+    alwaysOnTop: false,
+    autoHideMenuBar: true,
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+    },
+  });
+
+  mainWindow.loadURL(VAMPIEE_URL);
+
+  // Build quick desktop menu to toggle Always-on-Top over other apps
+  const menu = Menu.buildFromTemplate([
+    {
+      label: 'Vampiee Companion',
+      submenu: [
+        {
+          label: 'Toggle Float Always-on-Top (Over Other Apps)',
+          accelerator: 'CommandOrControl+Shift+T',
+          click: () => {
+            const next = !mainWindow.isAlwaysOnTop();
+            mainWindow.setAlwaysOnTop(next, 'floating');
+          },
+        },
+        {
+          label: 'Compact Floating Mode',
+          click: () => {
+            mainWindow.setSize(460, 680);
+            mainWindow.setAlwaysOnTop(true, 'floating');
+          },
+        },
+        {
+          label: 'Full Studio Size',
+          click: () => {
+            mainWindow.setSize(1280, 840);
+            mainWindow.setAlwaysOnTop(false);
+          },
+        },
+        { type: 'separator' },
+        { role: 'reload' },
+        { role: 'quit' },
+      ],
+    },
+  ]);
+  Menu.setApplicationMenu(menu);
+}
+
+app.whenReady().then(() => {
+  createWindow();
+
+  // Global hotkey Ctrl+Shift+V (or Cmd+Shift+V on Mac) to summon Vampiee from ANY app
+  globalShortcut.register('CommandOrControl+Shift+V', () => {
+    if (!mainWindow) return;
+    if (mainWindow.isVisible() && mainWindow.isFocused()) {
+      mainWindow.hide();
+    } else {
+      mainWindow.show();
+      mainWindow.focus();
+    }
+  });
+});
+
+app.on('will-quit', () => {
+  globalShortcut.unregisterAll();
+});
+
+app.on('window-all-closed', () => {
+  if (process.platform !== 'darwin') app.quit();
+});
+`;
+
+  const startAgentBat = `@echo off
+title Vampiee Local Laptop Agent & Floating Desktop
+echo Starting Vampiee Local Laptop Bridge (http://127.0.0.1:3737)...
+start /b node local-bridge.mjs
+if exist "node_modules\\.bin\\electron.cmd" (
+  npx electron .
+) else (
+  echo Launching Vampiee Desktop Window...
+  start "" msedge --app=${targetUrl} 2>nul || start "" chrome --app=${targetUrl} 2>nul || start "" ${targetUrl}
+  echo Keep this window open so Vampiee can navigate files inside your laptop!
+  pause
+)
+`;
+
+  const startAgentSh = `#!/bin/bash
+cd "$(dirname "$0")"
+echo "Starting Vampiee Local Laptop Bridge (http://127.0.0.1:3737)..."
+node local-bridge.mjs &
+BRIDGE_PID=$!
+trap "kill $BRIDGE_PID 2>/dev/null" EXIT
+if [ -x "./node_modules/.bin/electron" ]; then
+  ./node_modules/.bin/electron .
+else
+  if [ -d "/Applications/Google Chrome.app" ]; then
+    open -na "Google Chrome" --args --app="${targetUrl}"
+  else
+    xdg-open "${targetUrl}" 2>/dev/null || open "${targetUrl}"
+  fi
+  echo "Local Laptop Bridge active. Press Ctrl+C to stop."
+  wait $BRIDGE_PID
+fi
+`;
+
+  const readmeTxt = `====================================================
+VAMPIEE AI - LAPTOP DESKTOP COMPANION & AGENT BUNDLE
+====================================================
+
+Live App URL: ${targetUrl}
+
+OPTION 1: INSTANT DESKTOP APP + LAPTOP NAVIGATION (Recommended, Zero Build!)
+- Requires Node.js (v18+) installed on your laptop.
+- Windows: Double-click "Start-Vampiee-Windows.bat"
+- macOS/Linux: Run "bash Start-Vampiee-Mac.sh"
+This launches Vampiee as a clean desktop app window AND starts the Local Laptop Agent
+on http://127.0.0.1:3737 so Vampiee can browse your laptop folders and open native apps!
+
+OPTION 2: FULL ELECTRON ALWAYS-ON-TOP DESKTOP APP (Ctrl+Shift+V Global Hotkey)
+1. Open Terminal / Command Prompt in this extracted folder.
+2. Run: npm install
+3. Run: npm start
+Now you can press Ctrl+Shift+V (Windows) or Cmd+Shift+V (Mac) inside ANY app
+(TradingView, Binance, VS Code, Spotify, Word) to summon or hide Vampiee over it!
+`;
+
+  const zipBuffer = buildZipArchive([
+    { name: 'Vampiee-Desktop-Agent/package.json', content: packageJson },
+    { name: 'Vampiee-Desktop-Agent/electron-main.cjs', content: electronMainCjs },
+    { name: 'Vampiee-Desktop-Agent/local-bridge.mjs', content: localBridgeJs },
+    { name: 'Vampiee-Desktop-Agent/Start-Vampiee-Windows.bat', content: startAgentBat },
+    { name: 'Vampiee-Desktop-Agent/Start-Vampiee-Mac.sh', content: startAgentSh },
+    { name: 'Vampiee-Desktop-Agent/README-INSTALL.txt', content: readmeTxt },
+  ]);
+
+  res.setHeader('Content-Type', 'application/zip');
+  res.setHeader('Content-Disposition', 'attachment; filename="Vampiee-Desktop-Agent-Bundle.zip"');
+  res.send(zipBuffer);
+});
+
 // Vite middleware or static serving
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
-      server: { middlewareMode: true },
+      server: { middlewareMode: true, hmr: false },
       appType: 'spa',
     });
     app.use(vite.middlewares);

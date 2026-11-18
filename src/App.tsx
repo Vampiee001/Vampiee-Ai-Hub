@@ -37,10 +37,22 @@ import { WorkCommandView } from './components/WorkCommandView';
 import { DesktopSimulator } from './components/DesktopSimulator';
 import { DailyMusicStudioView } from './components/DailyMusicStudioView';
 import { AppsTradingHubView } from './components/AppsTradingHubView';
+import { LaptopCompanionView } from './components/LaptopCompanionView';
+import { OfflineIndicator } from './components/OfflineIndicator';
+
+const VALID_TABS: ActiveTab[] = ['chat', 'laptop', 'apps', 'music', 'contacts', 'mind_sync', 'ai_sync', 'investments', 'monetization', 'work'];
 
 export default function App() {
-  // Navigation & View Mode
-  const [activeTab, setActiveTab] = useState<ActiveTab>('chat');
+  // Navigation & View Mode (also supports PWA launch shortcuts via ?tab=...)
+  const [activeTab, setActiveTab] = useState<ActiveTab>(() => {
+    if (typeof window !== 'undefined') {
+      const param = new URLSearchParams(window.location.search).get('tab') as ActiveTab | null;
+      if (param && VALID_TABS.includes(param)) {
+        return param;
+      }
+    }
+    return 'chat';
+  });
   const [viewMode, setViewMode] = useState<ViewMode>('studio');
   const [avatarStyle, setAvatarStyle] = useState<AvatarStyle>(() =>
     loadFromStorage('avatarStyle', 'cartoon')
@@ -546,6 +558,18 @@ export default function App() {
               />
             )}
 
+            {activeTab === 'laptop' && (
+              <LaptopCompanionView
+                isListening={isListening}
+                isSpeaking={isSpeaking}
+                onToggleMic={handleToggleMic}
+                lastReply={lastReply}
+                onSpeakCommand={handleSendMessage}
+                onVocalize={(text) => speechService.speak(text)}
+                connectedApps={connectedApps}
+              />
+            )}
+
             {activeTab === 'apps' && (
               <AppsTradingHubView
                 apps={connectedApps}
@@ -626,6 +650,7 @@ export default function App() {
           </main>
         </div>
       )}
+      <OfflineIndicator />
     </div>
   );
 }

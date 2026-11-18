@@ -24,6 +24,7 @@ import {
   ArrowUpRight,
   Globe,
   Compass,
+  Laptop,
 } from 'lucide-react';
 import { VampieeOrb } from './VampieeOrb';
 import { CartoonBatVampiee } from './CartoonBatVampiee';
@@ -127,8 +128,6 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
   const handleAppClick = (app: ConnectedAppItem) => {
     if (onOpenApp) {
       onOpenApp(app);
-    } else {
-      window.open(app.url, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -260,9 +259,12 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
         {/* Left Desktop Grid of Real Apps */}
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 max-w-2xl">
           {/* Preset / Pinned Apps */}
-          {connectedApps.slice(0, 8).map((app) => (
-            <div
+          {connectedApps.slice(0, 7).map((app) => (
+            <a
               key={app.id}
+              href={app.url}
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => handleAppClick(app)}
               className="p-2.5 rounded-xl bg-slate-950/40 hover:bg-slate-900/80 border border-slate-800/60 hover:border-rose-500/50 backdrop-blur-sm cursor-pointer transition-all group flex flex-col items-center text-center space-y-1.5 hover:scale-105 shadow-sm"
               title={`Click to launch ${app.name} (${app.url})`}
@@ -276,8 +278,30 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
               <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-slate-800/80 text-slate-400">
                 {app.badge || (app.isTradingApp ? 'Trading' : 'App')}
               </span>
-            </div>
+            </a>
           ))}
+
+          {/* Laptop Agent, Download & Floating Overlay Shortcut */}
+          <div
+            onClick={() => {
+              if (onOpenTab) {
+                onOpenTab('laptop');
+                onOpenStudio();
+              }
+            }}
+            className="p-2.5 rounded-xl bg-purple-950/40 hover:bg-purple-900/60 border border-purple-500/40 hover:border-purple-400 backdrop-blur-sm cursor-pointer transition-all group flex flex-col items-center text-center space-y-1.5 hover:scale-105"
+            title="Download to Laptop, Browse Laptop Folders, & Float Over Other Apps"
+          >
+            <div className="w-10 h-10 rounded-xl bg-purple-600/30 border border-purple-500/40 flex items-center justify-center text-purple-300">
+              <Laptop className="w-5 h-5" />
+            </div>
+            <span className="text-[11px] font-bold text-purple-300 group-hover:text-white truncate w-full">
+              Laptop &amp; Agent
+            </span>
+            <span className="text-[9px] font-mono px-1 py-0.2 rounded bg-purple-900/80 text-purple-200">
+              Download / Float
+            </span>
+          </div>
 
           {/* Launch Trading Hub Shortcut */}
           <div
@@ -538,10 +562,13 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
         <div className="flex items-center space-x-1.5 bg-slate-900/90 border border-slate-800/90 px-3 py-1.5 rounded-2xl shadow-2xl overflow-x-auto no-scrollbar">
           {connectedApps
             .filter((a) => a.isPinned)
-            .slice(0, 10)
+            .slice(0, 9)
             .map((app) => (
-              <button
+              <a
                 key={app.id}
+                href={app.url}
+                target="_blank"
+                rel="noopener noreferrer"
                 onClick={() => handleAppClick(app)}
                 className="w-8 h-8 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-slate-800 hover:border-rose-500/50 flex items-center justify-center text-xs transition-all hover:scale-110 cursor-pointer shadow-sm relative group"
                 title={`${app.name} (${app.category})`}
@@ -549,10 +576,24 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
                 {renderAppIcon(app.iconType)}
                 {/* Micro active dot */}
                 <span className="absolute -bottom-1 w-1 h-1 rounded-full bg-slate-600 group-hover:bg-rose-400" />
-              </button>
+              </a>
             ))}
 
           <span className="h-5 w-[1px] bg-slate-800 mx-1" />
+
+          {/* Laptop Agent & Floating Overlay Shortcut */}
+          <button
+            onClick={() => {
+              if (onOpenTab) {
+                onOpenTab('laptop');
+                onOpenStudio();
+              }
+            }}
+            className="w-8 h-8 rounded-xl bg-purple-950/60 hover:bg-purple-600 border border-purple-500/40 text-purple-300 hover:text-white flex items-center justify-center transition-all hover:scale-110 cursor-pointer shadow-sm"
+            title="Laptop Agent, Folder Navigator & Float Over Other Apps"
+          >
+            <Laptop className="w-4 h-4" />
+          </button>
 
           {/* Direct Trading Suite Shortcut */}
           <button

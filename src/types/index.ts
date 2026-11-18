@@ -171,8 +171,30 @@ export interface DailyMusicTrack {
 }
 
 export type AvatarStyle = 'cartoon' | 'orb';
-export type ActiveTab = 'chat' | 'apps' | 'music' | 'contacts' | 'mind_sync' | 'ai_sync' | 'investments' | 'monetization' | 'work';
+export type ActiveTab = 'chat' | 'laptop' | 'apps' | 'music' | 'contacts' | 'mind_sync' | 'ai_sync' | 'investments' | 'monetization' | 'work';
 export type ViewMode = 'studio' | 'desktop_overlay';
+
+export interface LocalAgentStatus {
+  connected: boolean;
+  hostname?: string;
+  platform?: string;
+  arch?: string;
+  homeDir?: string;
+  cpus?: number;
+  totalMemGB?: number;
+  freeMemGB?: number;
+  uptimeMinutes?: number;
+}
+
+export interface LaptopFileEntry {
+  name: string;
+  path: string;
+  isDirectory: boolean;
+  size?: number;
+  modified?: string;
+  handle?: any; // FileSystemFileHandle | FileSystemDirectoryHandle
+  fileObj?: File;
+}
 
 export type AppCategory = 'trading' | 'crypto_dex' | 'productivity' | 'social_music' | 'ai_tools' | 'custom';
 

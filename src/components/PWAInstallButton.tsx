@@ -69,11 +69,43 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
                 To run Vampiee as a standalone windowed desktop app with its own moving icon on your laptop:
               </p>
 
+              <div className="p-3.5 rounded-xl bg-slate-950 border border-rose-500/30 space-y-2.5">
+                <strong className="text-rose-400 font-mono block">
+                  Direct Laptop Download (Always-on-Top + Laptop Navigator):
+                </strong>
+                <p className="text-slate-400 text-[11px]">
+                  Download the native Desktop Companion package directly to your laptop so Vampiee can run standalone, browse laptop folders, and float over other apps:
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <a
+                    href={`/api/vampiee/download/desktop-bundle?appUrl=${encodeURIComponent(window.location.origin)}`}
+                    download="Vampiee-Desktop-Agent-Bundle.zip"
+                    className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-white font-bold text-[11px] flex items-center gap-1.5"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Full Desktop + Agent (.ZIP)
+                  </a>
+                  <a
+                    href={`/api/vampiee/download/windows-launcher?appUrl=${encodeURIComponent(window.location.origin)}`}
+                    download="Launch-Vampiee-Windows.bat"
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-blue-600 text-slate-200 font-semibold text-[11px]"
+                  >
+                    Windows (.bat)
+                  </a>
+                  <a
+                    href={`/api/vampiee/download/mac-launcher?appUrl=${encodeURIComponent(window.location.origin)}`}
+                    download="Launch-Vampiee-Mac.command"
+                    className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-purple-600 text-slate-200 font-semibold text-[11px]"
+                  >
+                    Mac (.command)
+                  </a>
+                </div>
+              </div>
+
               <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                <strong className="text-rose-400 font-mono block">Windows &amp; Mac (Chrome / Edge / Brave):</strong>
-                <p>1. Look at the top right of your browser address bar for the <strong>Install (computer with down arrow)</strong> icon.</p>
-                <p>2. Or click the browser menu (⋮) &gt; <strong>"Cast, save, and share" &gt; "Install page as app"</strong> or <strong>"Create shortcut..."</strong>.</p>
-                <p>3. Check <strong>"Open as window"</strong> so it floats over your desktop without browser tabs.</p>
+                <strong className="text-indigo-400 font-mono block">Browser Install (Chrome / Edge / Brave):</strong>
+                <p>1. Click the <strong>Install (computer with down arrow)</strong> icon in your address bar.</p>
+                <p>2. Or open browser menu (⋮) &gt; <strong>"Install page as app"</strong> &gt; <strong>"Open as window"</strong>.</p>
               </div>
 
               {isIOS && (
