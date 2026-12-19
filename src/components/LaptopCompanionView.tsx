@@ -47,6 +47,45 @@ interface LaptopCompanionViewProps {
 }
 
 const LOCAL_BRIDGE_URL = 'http://127.0.0.1:3737';
+const BRIDGE_TOKEN_KEY = 'vampiee-bridge-token';
+let bridgeTokenPrompted = false;
+
+// All Local Laptop Bridge calls carry the user's bridge token. If it is
+// missing or rejected (401), ask once for the token they set via
+// VAMPIEE_BRIDGE_TOKEN when starting the bridge, store it, and retry.
+async function bridgeFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const doFetch = (token: string | null) =>
+    fetch(`${LOCAL_BRIDGE_URL}${path}`, {
+      ...init,
+      headers: {
+        ...(init.headers || {}),
+        ...(token ? { 'X-Vampiee-Token': token } : {}),
+      },
+    });
+
+  let token: string | null = null;
+  try {
+    token = window.localStorage.getItem(BRIDGE_TOKEN_KEY);
+  } catch {
+    token = null;
+  }
+
+  const res = await doFetch(token);
+  if (res.status !== 401 || bridgeTokenPrompted) return res;
+
+  bridgeTokenPrompted = true;
+  const entered = window.prompt(
+    'Paste your Vampiee bridge token — the long random VAMPIEE_BRIDGE_TOKEN you set when starting the Local Laptop Bridge on your laptop:'
+  );
+  if (!entered || !entered.trim()) return res;
+  const newToken = entered.trim();
+  try {
+    window.localStorage.setItem(BRIDGE_TOKEN_KEY, newToken);
+  } catch {
+    // Storage unavailable; still retry with the entered token this once.
+  }
+  return doFetch(newToken);
+}
 
 export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
   isListening,
@@ -114,7 +153,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
     try {
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 1400);
-      const res = await fetch(`${LOCAL_BRIDGE_URL}/health`, { signal: controller.signal });
+      const res = await bridgeFetch('/health', { signal: controller.signal });
       clearTimeout(timeout);
       if (res.ok) {
         const data = await res.json();
@@ -344,7 +383,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
   const loadAgentDirectory = async (targetPath: string) => {
     setFsError(null);
     try {
-      const res = await fetch(`${LOCAL_BRIDGE_URL}/fs/list?path=${encodeURIComponent(targetPath)}`);
+      const res = await bridgeFetch(`/fs/list?path=${encodeURIComponent(targetPath)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to read laptop folder');
       setFsMode('agent');
@@ -376,7 +415,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
       let size = entry.size || 0;
 
       if (fsMode === 'agent') {
-        const res = await fetch(`${LOCAL_BRIDGE_URL}/fs/read?path=${encodeURIComponent(entry.path)}`);
+        const res = await bridgeFetch(`/fs/read?path=${encodeURIComponent(entry.path)}`);
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Cannot read file');
         textContent = data.content;
@@ -515,7 +554,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
   const handleLaunchNativeApp = async (target: string, label: string, type: 'app' | 'open_path' = 'app') => {
     setLaunchFeedback(null);
     try {
-      const res = await fetch(`${LOCAL_BRIDGE_URL}/os/launch`, {
+      const res = await bridgeFetch('/os/launch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ target, type }),
@@ -709,7 +748,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
                 <li className="flex items-center gap-2">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>
-                    <strong className="text-white">Local Laptop Bridge</strong> (<code className="text-emerald-300">local-bridge.mjs</code>) to browse all laptop drives &amp; open native programs
+                    <strong className="text-white">Local Laptop Bridge</strong> (<code className="text-emerald-300">local-bridge.mjs</code>) to browse your allowed folders (Documents/Desktop by default, token-protected) &amp; open native programs
                   </span>
                 </li>
                 <li className="flex items-center gap-2">

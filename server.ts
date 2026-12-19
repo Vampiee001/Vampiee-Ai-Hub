@@ -793,176 +793,360 @@ app.get('/api/vampiee/download/desktop-bundle', (req, res) => {
   );
 
   const localBridgeJs = `// Vampiee Local Laptop Bridge (Zero dependencies - runs with Node.js 18+)
-// Enables Vampiee to navigate files on your laptop, view CPU/RAM, and launch native desktop apps.
+// Security: requires VAMPIEE_BRIDGE_TOKEN (32+ chars). File access is limited
+// to VAMPIEE_BRIDGE_ROOTS, or ~/Documents and ~/Desktop by default.
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { exec } from 'node:child_process';
+import crypto from 'node:crypto';
+import { spawn } from 'node:child_process';
 
 const PORT = 3737;
 const HOME = os.homedir();
+const TOKEN = process.env.VAMPIEE_BRIDGE_TOKEN || '';
+const MAX_BODY_BYTES = 64 * 1024;
+const MAX_READ_BYTES = 1024 * 1024;
+const MAX_READ_CHARS = 65000;
 
-function sendJson(res, status, data) {
-  res.writeHead(status, {
-    'Content-Type': 'application/json',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+if (TOKEN.length < 32) {
+  console.error('[Vampiee Bridge] Refusing to start: set VAMPIEE_BRIDGE_TOKEN to a long random token (at least 32 characters).');
+  console.error('Example (macOS/Linux): export VAMPIEE_BRIDGE_TOKEN="$(openssl rand -hex 32)"');
+  process.exit(1);
+}
+
+function expandHome(input) {
+  if (input === '~') return HOME;
+  if (input.startsWith('~/') || (input[0] === '~' && input.charCodeAt(1) === 92)) return path.join(HOME, input.slice(2));
+  return input;
+}
+
+function existingRealDir(input) {
+  try {
+    const real = fs.realpathSync(path.resolve(expandHome(String(input).trim())));
+    return fs.statSync(real).isDirectory() ? real : null;
+  } catch {
+    return null;
+  }
+}
+
+const configuredRoots = (process.env.VAMPIEE_BRIDGE_ROOTS || '')
+  .split(path.delimiter)
+  .map((entry) => entry.trim())
+  .filter(Boolean);
+const rootCandidates = configuredRoots.length
+  ? configuredRoots
+  : [path.join(HOME, 'Documents'), path.join(HOME, 'Desktop')];
+const ALLOWED_ROOTS = [...new Set(rootCandidates.map(existingRealDir).filter(Boolean))];
+
+const SENSITIVE_SEGMENTS = new Set(['.ssh', '.aws', '.gnupg', 'credentials', 'keychains', 'appdata']);
+
+function isSensitivePath(realPath) {
+  const segments = realPath.split(path.sep).filter(Boolean);
+  return segments.some((segment) => {
+    const name = segment.toLowerCase();
+    return (
+      SENSITIVE_SEGMENTS.has(name) ||
+      name.startsWith('.env') ||
+      name.startsWith('id_rsa') ||
+      name.endsWith('.pem') ||
+      name.endsWith('.key')
+    );
   });
+}
+
+function httpError(status, message) {
+  const err = new Error(message);
+  err.status = status;
+  return err;
+}
+
+function isInsideAllowedRoot(realPath) {
+  return ALLOWED_ROOTS.some((root) => realPath === root || realPath.startsWith(root + path.sep));
+}
+
+function resolveAllowedPath(inputPath) {
+  if (!ALLOWED_ROOTS.length) {
+    throw httpError(
+      403,
+      'No allowed bridge folders exist. Set VAMPIEE_BRIDGE_ROOTS to existing folder(s), or create ~/Documents or ~/Desktop.'
+    );
+  }
+  const raw = String(inputPath || '').trim();
+  if (!raw || raw === '~') return ALLOWED_ROOTS[0];
+
+  let real;
+  try {
+    real = fs.realpathSync(path.resolve(expandHome(raw)));
+  } catch {
+    throw httpError(400, 'Path does not exist or cannot be resolved');
+  }
+  if (isSensitivePath(real)) throw httpError(403, 'Access to sensitive files or folders is blocked');
+  if (!isInsideAllowedRoot(real)) {
+    throw httpError(403, 'Path is outside the allowed bridge folders: ' + ALLOWED_ROOTS.join(path.delimiter));
+  }
+  return real;
+}
+
+function isLocalHostname(hostname) {
+  return hostname === '127.0.0.1' || hostname === 'localhost';
+}
+
+function hasLocalHost(req) {
+  const host = String(req.headers.host || '').trim().toLowerCase();
+  if (!host || host.includes('@') || host.includes('/') || host.includes(' ')) return false;
+  try {
+    const parsed = new URL('http://' + host);
+    return isLocalHostname(parsed.hostname) && parsed.host === host;
+  } catch {
+    return false;
+  }
+}
+
+function localOrigin(req) {
+  const origin = req.headers.origin;
+  if (!origin) return null;
+  try {
+    const parsed = new URL(String(origin));
+    if (
+      parsed.protocol !== 'http:' ||
+      !isLocalHostname(parsed.hostname) ||
+      parsed.username ||
+      parsed.password ||
+      parsed.pathname !== '/' ||
+      parsed.search ||
+      parsed.hash
+    ) {
+      return false;
+    }
+    return parsed.origin;
+  } catch {
+    return false;
+  }
+}
+
+function sendJson(req, res, status, data) {
+  const origin = localOrigin(req);
+  const headers = {
+    'Content-Type': 'application/json',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, X-Vampiee-Token',
+    Vary: 'Origin',
+  };
+  if (origin) headers['Access-Control-Allow-Origin'] = origin;
+  res.writeHead(status, headers);
   res.end(JSON.stringify(data));
 }
 
+function tokenMatches(candidate) {
+  if (!candidate) return false;
+  const expectedHash = crypto.createHash('sha256').update(TOKEN).digest();
+  const candidateHash = crypto.createHash('sha256').update(String(candidate)).digest();
+  return crypto.timingSafeEqual(expectedHash, candidateHash);
+}
+
 function readBody(req) {
-  return new Promise((resolve) => {
-    let body = '';
-    req.on('data', (chunk) => { body += chunk; });
+  return new Promise((resolve, reject) => {
+    const chunks = [];
+    let total = 0;
+    req.on('data', (chunk) => {
+      total += chunk.length;
+      if (total > MAX_BODY_BYTES) {
+        reject(httpError(413, 'Request body too large'));
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
     req.on('end', () => {
-      try { resolve(JSON.parse(body || '{}')); } catch { resolve({}); }
+      const text = Buffer.concat(chunks).toString('utf8');
+      if (!text) return resolve({});
+      try {
+        resolve(JSON.parse(text));
+      } catch {
+        reject(httpError(400, 'Request body must be valid JSON'));
+      }
+    });
+    req.on('error', () => reject(httpError(400, 'Could not read request body')));
+  });
+}
+
+function launchDetached(file, args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn(file, args, {
+      detached: true,
+      shell: false,
+      stdio: 'ignore',
+      windowsHide: false,
+    });
+    child.once('error', reject);
+    child.once('spawn', () => {
+      child.unref();
+      resolve();
     });
   });
 }
 
-function resolveSafePath(inputPath) {
-  if (!inputPath || inputPath === '~') return HOME;
-  if (inputPath.startsWith('~/') || inputPath.startsWith('~\\\\')) {
-    return path.join(HOME, inputPath.slice(2));
+function appCommand(target) {
+  const plat = os.platform();
+  const root = ALLOWED_ROOTS[0] || HOME;
+  const maps = {
+    win32: {
+      explorer: ['explorer.exe', [root]],
+      terminal: ['cmd.exe', ['/K']],
+      vscode: ['Code.exe', []],
+      chrome: ['chrome.exe', []],
+      spotify: ['rundll32.exe', ['url.dll,FileProtocolHandler', 'spotify:']],
+      calculator: ['calc.exe', []],
+      notepad: ['notepad.exe', []],
+    },
+    darwin: {
+      explorer: ['open', [root]],
+      terminal: ['open', ['-a', 'Terminal']],
+      vscode: ['open', ['-a', 'Visual Studio Code']],
+      chrome: ['open', ['-a', 'Google Chrome']],
+      spotify: ['open', ['-a', 'Spotify']],
+      calculator: ['open', ['-a', 'Calculator']],
+      notepad: ['open', ['-a', 'Notes']],
+    },
+    linux: {
+      explorer: ['xdg-open', [root]],
+      terminal: ['x-terminal-emulator', []],
+      vscode: ['code', []],
+      chrome: ['google-chrome', []],
+      spotify: ['spotify', []],
+      calculator: ['gnome-calculator', []],
+      notepad: ['gedit', []],
+    },
+  };
+  const key = plat === 'win32' || plat === 'darwin' ? plat : 'linux';
+  return maps[key][target] || null;
+}
+
+function openerCommand(target) {
+  const plat = os.platform();
+  if (plat === 'win32') {
+    return target.startsWith('https://')
+      ? ['rundll32.exe', ['url.dll,FileProtocolHandler', target]]
+      : ['explorer.exe', [target]];
   }
-  return path.resolve(inputPath);
+  if (plat === 'darwin') return ['open', [target]];
+  return ['xdg-open', [target]];
 }
 
 const server = http.createServer(async (req, res) => {
-  if (req.method === 'OPTIONS') {
-    return sendJson(res, 200, { ok: true });
-  }
+  try {
+    if (!hasLocalHost(req)) return sendJson(req, res, 403, { error: 'Non-local Host header rejected' });
+    if (localOrigin(req) === false) return sendJson(req, res, 403, { error: 'Non-local Origin rejected' });
 
-  const url = new URL(req.url || '/', 'http://127.0.0.1:' + PORT);
+    if (req.method === 'OPTIONS') return sendJson(req, res, 200, { ok: true });
 
-  if (url.pathname === '/health') {
-    return sendJson(res, 200, {
-      status: 'connected',
-      hostname: os.hostname(),
-      platform: os.platform(),
-      arch: os.arch(),
-      homeDir: HOME,
-      cpus: os.cpus().length,
-      totalMemGB: +(os.totalmem() / 1073741824).toFixed(1),
-      freeMemGB: +(os.freemem() / 1073741824).toFixed(1),
-      uptimeMinutes: Math.round(os.uptime() / 60),
-    });
-  }
+    if (!tokenMatches(req.headers['x-vampiee-token'])) {
+      return sendJson(req, res, 401, { error: 'Missing or invalid X-Vampiee-Token header' });
+    }
 
-  if (url.pathname === '/fs/list') {
-    try {
-      const target = resolveSafePath(url.searchParams.get('path') || HOME);
-      const entries = fs.readdirSync(target, { withFileTypes: true }).slice(0, 200);
-      const items = entries.map((e) => {
-        const full = path.join(target, e.name);
-        let size = 0;
-        let modified = '';
-        try {
-          const st = fs.statSync(full);
-          size = st.size;
-          modified = st.mtime.toISOString();
-        } catch {}
-        return {
-          name: e.name,
-          path: full,
-          isDirectory: e.isDirectory(),
-          size,
-          modified,
-        };
+    const url = new URL(req.url || '/', 'http://127.0.0.1:' + PORT);
+
+    if (url.pathname === '/health') {
+      if (req.method !== 'GET') return sendJson(req, res, 405, { error: 'Method not allowed' });
+      return sendJson(req, res, 200, {
+        status: 'connected',
+        hostname: os.hostname(),
+        platform: os.platform(),
+        arch: os.arch(),
+        homeDir: HOME,
+        allowedRoots: ALLOWED_ROOTS,
+        cpus: os.cpus().length,
+        totalMemGB: +(os.totalmem() / 1073741824).toFixed(1),
+        freeMemGB: +(os.freemem() / 1073741824).toFixed(1),
+        uptimeMinutes: Math.round(os.uptime() / 60),
       });
+    }
+
+    if (url.pathname === '/fs/list') {
+      if (req.method !== 'GET') return sendJson(req, res, 405, { error: 'Method not allowed' });
+      const target = resolveAllowedPath(url.searchParams.get('path') || '');
+      if (!fs.statSync(target).isDirectory()) throw httpError(400, 'Path is not a directory');
+      const items = fs
+        .readdirSync(target, { withFileTypes: true })
+        .filter((entry) => !isSensitivePath(path.join(target, entry.name)))
+        .slice(0, 200)
+        .map((entry) => {
+          const full = path.join(target, entry.name);
+          let size = 0;
+          let modified = '';
+          try {
+            const st = fs.lstatSync(full);
+            size = st.size;
+            modified = st.mtime.toISOString();
+          } catch {}
+          return { name: entry.name, path: full, isDirectory: entry.isDirectory(), size, modified };
+        });
       items.sort((a, b) => Number(b.isDirectory) - Number(a.isDirectory) || a.name.localeCompare(b.name));
-      return sendJson(res, 200, {
-        currentPath: target,
-        parentPath: path.dirname(target),
-        items,
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
+      const parentPath = ALLOWED_ROOTS.includes(target) ? target : path.dirname(target);
+      return sendJson(req, res, 200, { currentPath: target, parentPath, items });
     }
-  }
 
-  if (url.pathname === '/fs/read') {
-    try {
-      const target = resolveSafePath(url.searchParams.get('path') || '');
+    if (url.pathname === '/fs/read') {
+      if (req.method !== 'GET') return sendJson(req, res, 405, { error: 'Method not allowed' });
+      const target = resolveAllowedPath(url.searchParams.get('path') || '');
       const st = fs.statSync(target);
-      if (st.isDirectory()) return sendJson(res, 400, { error: 'Path is a directory' });
-      const content = fs.readFileSync(target, 'utf8').slice(0, 65000);
-      return sendJson(res, 200, {
-        name: path.basename(target),
-        path: target,
-        size: st.size,
-        content,
-      });
-    } catch (err) {
-      return sendJson(res, 400, { error: err.message });
-    }
-  }
-
-  if (url.pathname === '/os/launch' && req.method === 'POST') {
-    const body = await readBody(req);
-    const target = String(body.target || '').trim();
-    const type = String(body.type || 'app');
-    if (!target) return sendJson(res, 400, { error: 'Target is required' });
-
-    const plat = os.platform();
-    let cmd = '';
-
-    if (type === 'open_path' || type === 'url') {
-      if (plat === 'win32') cmd = \`start "" "\${target}"\`;
-      else if (plat === 'darwin') cmd = \`open "\${target}"\`;
-      else cmd = \`xdg-open "\${target}"\`;
-    } else {
-      const appMap = {
-        win32: {
-          explorer: 'explorer',
-          terminal: 'start cmd',
-          vscode: 'code',
-          chrome: 'start chrome',
-          spotify: 'start spotify:',
-          calculator: 'calc',
-          notepad: 'notepad',
-        },
-        darwin: {
-          explorer: 'open ~',
-          terminal: 'open -a Terminal',
-          vscode: 'open -a "Visual Studio Code"',
-          chrome: 'open -a "Google Chrome"',
-          spotify: 'open -a Spotify',
-          calculator: 'open -a Calculator',
-          notepad: 'open -a Notes',
-        },
-        linux: {
-          explorer: 'xdg-open ~',
-          terminal: 'x-terminal-emulator',
-          vscode: 'code',
-          chrome: 'google-chrome',
-          spotify: 'spotify',
-          calculator: 'gnome-calculator',
-          notepad: 'gedit',
-        },
-      };
-      const key = plat === 'win32' || plat === 'darwin' ? plat : 'linux';
-      cmd = appMap[key][target] || target;
+      if (!st.isFile()) throw httpError(400, 'Path is not a regular file');
+      if (st.size > MAX_READ_BYTES) throw httpError(413, 'File is larger than the 1MB bridge read limit');
+      const content = fs.readFileSync(target, 'utf8').slice(0, MAX_READ_CHARS);
+      return sendJson(req, res, 200, { name: path.basename(target), path: target, size: st.size, content });
     }
 
-    exec(cmd, (err) => {
-      if (err) return sendJson(res, 500, { error: err.message });
-      return sendJson(res, 200, { ok: true, launched: target });
-    });
-    return;
-  }
+    if (url.pathname === '/os/launch') {
+      if (req.method !== 'POST') return sendJson(req, res, 405, { error: 'Method not allowed' });
+      const body = await readBody(req);
+      const target = String(body.target || '').trim();
+      const type = String(body.type || 'app');
+      if (!target) throw httpError(400, 'Target is required');
 
-  sendJson(res, 404, { error: 'Not found' });
+      let command;
+      if (type === 'app') {
+        command = appCommand(target);
+        if (!command) throw httpError(400, 'Unknown app target; only allowlisted apps can be launched');
+      } else if (type === 'url') {
+        let parsed;
+        try {
+          parsed = new URL(target);
+        } catch {
+          throw httpError(400, 'Invalid URL');
+        }
+        if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
+          throw httpError(400, 'Only https:// URLs without embedded credentials can be opened');
+        }
+        command = openerCommand(parsed.toString());
+      } else if (type === 'open_path') {
+        command = openerCommand(resolveAllowedPath(target));
+      } else {
+        throw httpError(400, 'Unknown launch type');
+      }
+
+      try {
+        await launchDetached(command[0], command[1]);
+      } catch (err) {
+        throw httpError(500, 'Could not launch target: ' + err.message);
+      }
+      return sendJson(req, res, 200, { ok: true, launched: target });
+    }
+
+    return sendJson(req, res, 404, { error: 'Not found' });
+  } catch (err) {
+    return sendJson(req, res, err.status || 400, { error: err.message || 'Bridge request failed' });
+  }
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log('[Vampiee Local Laptop Agent] Running at http://127.0.0.1:' + PORT);
-  console.log('Vampiee can now navigate folders and open apps inside your laptop!');
-});
-`;
+  console.log('[Vampiee Local Laptop Bridge] Running at http://127.0.0.1:' + PORT);
+  console.log(
+    ALLOWED_ROOTS.length
+      ? '[Vampiee Bridge] Allowed folders: ' + ALLOWED_ROOTS.join(path.delimiter)
+      : '[Vampiee Bridge] WARNING: no allowed folders exist; file endpoints will refuse requests. Set VAMPIEE_BRIDGE_ROOTS.'
+  );
+});`;
 
   const electronMainCjs = `const { app, BrowserWindow, globalShortcut, Menu, Tray } = require('electron');
 const path = require('path');
@@ -1053,6 +1237,15 @@ app.on('window-all-closed', () => {
 
   const startAgentBat = `@echo off
 title Vampiee Local Laptop Agent & Floating Desktop
+if not defined VAMPIEE_BRIDGE_TOKEN (
+  echo ERROR: VAMPIEE_BRIDGE_TOKEN is not set. The bridge will not start without it.
+  echo In PowerShell, generate one with:
+  echo   $env:VAMPIEE_BRIDGE_TOKEN = -join ^((48..57^)+(65..90^)+(97..122^) ^| Get-Random -Count 48 ^| ForEach-Object {[char]$_}^)
+  echo Then start this file from that same PowerShell window, and paste the same token into Vampiee when asked.
+  echo Optional: set VAMPIEE_BRIDGE_ROOTS to semicolon-separated folders the bridge may access.
+  pause
+  exit /b 1
+)
 echo Starting Vampiee Local Laptop Bridge (http://127.0.0.1:3737)...
 start /b node local-bridge.mjs
 if exist "node_modules\\.bin\\electron.cmd" (
@@ -1067,6 +1260,13 @@ if exist "node_modules\\.bin\\electron.cmd" (
 
   const startAgentSh = `#!/bin/bash
 cd "$(dirname "$0")"
+if [ -z "$VAMPIEE_BRIDGE_TOKEN" ] || [ \${#VAMPIEE_BRIDGE_TOKEN} -lt 32 ]; then
+  echo "ERROR: set VAMPIEE_BRIDGE_TOKEN to a long random token (32+ characters) first, for example:"
+  echo '  export VAMPIEE_BRIDGE_TOKEN="$(openssl rand -hex 32)"'
+  echo "Then run this script again and paste the same token into Vampiee when asked."
+  echo "Optional: export VAMPIEE_BRIDGE_ROOTS to colon-separated folders the bridge may access."
+  exit 1
+fi
 echo "Starting Vampiee Local Laptop Bridge (http://127.0.0.1:3737)..."
 node local-bridge.mjs &
 BRIDGE_PID=$!
@@ -1090,17 +1290,29 @@ VAMPIEE AI - LAPTOP DESKTOP COMPANION & AGENT BUNDLE
 
 Live App URL: ${targetUrl}
 
+SECURITY SETUP (required): the Local Laptop Bridge refuses to start without a secret token.
+Generate a long random token and set it in the same terminal you start Vampiee from:
+- macOS/Linux:  export VAMPIEE_BRIDGE_TOKEN="$(openssl rand -hex 32)"
+- Windows PowerShell:
+    $env:VAMPIEE_BRIDGE_TOKEN = -join ((48..57)+(65..90)+(97..122) | Get-Random -Count 48 | ForEach-Object {[char]$_})
+Keep that token private. When Vampiee asks, paste the same token so it can talk to your bridge.
+Optional: limit which folders the bridge may access with VAMPIEE_BRIDGE_ROOTS
+(macOS/Linux: colon-separated, Windows: semicolon-separated). If unset, only
+~/Documents and ~/Desktop are accessible. Sensitive files (.env, keys, .ssh, etc.) are always blocked.
+
 OPTION 1: INSTANT DESKTOP APP + LAPTOP NAVIGATION (Recommended, Zero Build!)
 - Requires Node.js (v18+) installed on your laptop.
-- Windows: Double-click "Start-Vampiee-Windows.bat"
+- Set VAMPIEE_BRIDGE_TOKEN as above first.
+- Windows: run "Start-Vampiee-Windows.bat" from that PowerShell window
 - macOS/Linux: Run "bash Start-Vampiee-Mac.sh"
 This launches Vampiee as a clean desktop app window AND starts the Local Laptop Agent
-on http://127.0.0.1:3737 so Vampiee can browse your laptop folders and open native apps!
+on http://127.0.0.1:3737 so Vampiee can browse your allowed folders and open native apps!
 
 OPTION 2: FULL ELECTRON ALWAYS-ON-TOP DESKTOP APP (Ctrl+Shift+V Global Hotkey)
 1. Open Terminal / Command Prompt in this extracted folder.
-2. Run: npm install
-3. Run: npm start
+2. Set VAMPIEE_BRIDGE_TOKEN as above.
+3. Run: npm install
+4. Run: npm start
 Now you can press Ctrl+Shift+V (Windows) or Cmd+Shift+V (Mac) inside ANY app
 (TradingView, Binance, VS Code, Spotify, Word) to summon or hide Vampiee over it!
 `;
