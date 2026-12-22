@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
+import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 
 dotenv.config();
 
@@ -39,6 +40,9 @@ Capabilities:
 2. Investment & Portfolio Strategy: You track net worth, portfolio allocations (crypto, tech stocks, index funds, private equity), analyze risks, and propose rebalancing.
 3. Monetization Engine: You architect revenue streams (SaaS subscriptions, consulting retainers, digital assets, affiliate flywheels, automated trading/yield), helping the user reach their financial freedom milestones.
 4. Work Execution: You coordinate projects, sprint milestones, client deliverables, and summarize or draft work output.
+
+MARK'S KNOWLEDGE (personal assistant + real estate + building apps/websites):
+${VAMPIEE_KNOWLEDGE}
 `;
 
 // Resilient helper with fallback for transient high-demand spikes
