@@ -38,8 +38,7 @@ VAMPIEE_DRIVE_DIR=G:\My Drive\Vampiee
 
 - Gemini key = full chat. Blank = offline brain (basic answers only).
   Key stays in `.env` on your laptop — **never send it in chat**.
-- Access code: you type it once on phone + laptop. Anyone on your Wi-Fi
-  without it is blocked.
+- Access code: required to use private APIs, even locally. If absent, APIs return 503 until configured. Choose a strong unique code and restart. Do not expose the local HTTP service beyond your trusted network; use private HTTPS for remote access.
 - Drive dir: any folder inside your Google Drive. Restart Vampiee after editing `.env`.
 
 ## 3. Phone (Android)

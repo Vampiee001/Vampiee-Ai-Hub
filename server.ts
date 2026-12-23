@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import os from 'node:os';
+import { timingSafeEqual } from 'node:crypto';
 import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
@@ -22,9 +23,10 @@ app.use(express.json({ limit: '15mb' }));
 // call (chat/teach/memory/downloads) needs it — public URL, private Vampiee.
 app.use('/api', (req, res, next) => {
   const code = process.env.VAMPIEE_ACCESS_CODE;
-  if (!code || req.path === '/vampiee/health') return next();
-  const given = String(req.headers['x-vampiee-access'] || '');
-  if (given.length === code.length && given === code) return next();
+  if (!code) return res.status(503).json({ error: 'private_access_not_configured' });
+  const given = Buffer.from(String(req.headers['x-vampiee-access'] || ''));
+  const expected = Buffer.from(code);
+  if (given.length === expected.length && timingSafeEqual(given, expected)) return next();
   return res.status(401).json({ error: 'access_code_required' });
 });
 
