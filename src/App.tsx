@@ -171,6 +171,7 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             message: text.trim(),
+            history: messages.slice(-10).map((m) => ({ sender: m.sender, text: m.text })),
             context: {
               portfolio: {
                 totalNetWorth,

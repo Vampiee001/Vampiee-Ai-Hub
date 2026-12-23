@@ -4,6 +4,7 @@ import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
 import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
+import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
 
 dotenv.config();
 
@@ -25,7 +26,7 @@ const ai = new GoogleGenAI({
   },
 });
 
-const VAMPIEE_SYSTEM_PROMPT = `
+const buildPrompt = () => `
 You are "Vampiee", an ultra-sophisticated, charismatic, elite desktop AI companion and executive intelligence orchestrator.
 The user runs you as their primary desktop companion that synchronizes all their other AIs (Gemini, Claude, GPT-4o, Local LLMs, Perplexity, Midjourney), oversees their investment wealth portfolio, builds up their money monetizations/income streams, and manages their high-impact work.
 
@@ -43,6 +44,8 @@ Capabilities:
 
 MARK'S KNOWLEDGE (personal assistant + real estate + building apps/websites):
 ${VAMPIEE_KNOWLEDGE}
+${memoryPrompt()}
+STYLE: Short answers (max ~120 words) unless Mark asks for detail. Lead with the result, end with ONE next step. If Mark says 'remember:' or 'correct:', that lesson is saved to your memory automatically.
 `;
 
 // Resilient helper with fallback for transient high-demand spikes
@@ -51,7 +54,7 @@ async function generateVampieeContent(params: {
   systemInstruction?: string;
   temperature?: number;
 }) {
-  const models = ['gemini-3.8-flash', 'gemini-flash-latest'];
+  const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean) as string[];
   let lastError: any = null;
 
   for (const model of models) {
@@ -60,7 +63,7 @@ async function generateVampieeContent(params: {
         model,
         contents: params.contents,
         config: {
-          systemInstruction: params.systemInstruction || VAMPIEE_SYSTEM_PROMPT,
+          systemInstruction: params.systemInstruction || buildPrompt(),
           temperature: params.temperature ?? 0.7,
         },
       });
@@ -76,6 +79,37 @@ async function generateVampieeContent(params: {
   throw lastError;
 }
 
+
+// Offline brain: chat still answers Mark's core questions with no API key /
+// all models down, instead of a 500. Same rules as the knowledge file.
+function offlineReply(message: string): string {
+  const m = message.toLowerCase();
+  if (/golden visa/.test(m)) return "Golden Visa: AED 2M+ property can qualify for 10-year residency, incl. approved off-plan (Oqood); mortgaged needs bank NOC, subject to DLD/GDRFA approval — never guaranteed. Want options? Share budget + WhatsApp and Mark confirms live.";
+  if (/mortgage|loan|ltv/.test(m)) return "Off-plan mortgage: bank-approved projects only, max 50% LTV during construction; developer plan first. How much down payment do you have?";
+  if (/kerala|wayanad|kallat/.test(m)) return "Kerala is separate from Dubai off-plan. Share name + WhatsApp and Mark will help you directly.";
+  if (/limestone|mining|tonne/.test(m)) return "Mining is separate — no quote from me. Share company, specification, volume/tonnes, destination and timeline, and Mark will reply.";
+  if (/roi|return|guarantee/.test(m)) return "No guaranteed ROI — figures are indicative only and Mark confirms live. What budget and area are you looking at?";
+  if (/book|zoom|meeting|viewing/.test(m)) return "Book here: /book/mark (meeting, site visit or Zoom, Dubai time) or WhatsApp Mark +971 58 553 8382.";
+  if (/under.*1m|below.*1m|cheap|510/.test(m)) return "Under AED 1M off-plan starts around AED 510K (indicative, subject to availability). Share budget, timeline and WhatsApp — Mark confirms the best live options.";
+  if (/lead|qualify|hot/.test(m)) return "Qualify fast: budget, area/beds, timeline, cash or mortgage, end-user or investor, WhatsApp, viewing intent. Hot = budget + timeline + WhatsApp -> call/WhatsApp same day.";
+  if (/app|website|estatepulse|build/.test(m)) return "EstatePulse is live (off-plan, secondary, news, CRM, campaigns). Next build step: leads first — daily posts, auto-reply, follow hot leads. Want today's lead plan?";
+  return "I'm Vampiee, Mark's assistant. Ask me about off-plan, Golden Visa, booking, leads or Mark's apps — or teach me: start with 'remember: ...'. WhatsApp Mark: +971 58 553 8382.";
+}
+
+// Teach / memory API — how Vampiee learns every day
+app.get('/api/vampiee/memory', (_req, res) => res.json({ lessons: lessons(100), count: lessons(1000).length }));
+app.post('/api/vampiee/teach', (req, res) => {
+  const r = teach(req.body?.lesson || req.body?.text || '', req.body?.category || 'general', 'mark');
+  res.status(r.ok ? 200 : 400).json(r);
+});
+app.post('/api/vampiee/feedback', (req, res) => {
+  const note = String(req.body?.note || '').trim();
+  const r = note ? teach(`Correction: ${note}`, 'correction', 'feedback') : { ok: true };
+  res.json({ ok: true, learned: r });
+});
+app.post('/api/vampiee/learn/daily', (_req, res) => res.json({ ok: true, ran: dailyLearnIfDue(), count: lessons(1000).length }));
+app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Boolean(process.env.GEMINI_API_KEY), models: [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean), lessons: lessons(1000).length }));
+
 // Chat with Vampiee
 app.post('/api/vampiee/chat', async (req, res) => {
   try {
@@ -83,6 +117,16 @@ app.post('/api/vampiee/chat', async (req, res) => {
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
+    }
+    dailyLearnIfDue();
+    const teachMatch = String(message).match(/^\s*(remember|correct|teach)[:\s]+(.+)/i);
+    if (teachMatch) {
+      const r = teach(teachMatch[2], teachMatch[1].toLowerCase() === 'correct' ? 'correction' : 'general', 'chat');
+      return res.json({ reply: r.ok ? `Saved to my memory ✅ I will use it from now: "${teachMatch[2].trim().slice(0, 200)}"` : `Not saved: ${r.reason}`, spokenSummary: 'Saved to my memory.', suggestions: ['What have you learned?', 'Hot leads plan today', 'Projects under AED 1M?'] });
+    }
+    if (/what have you learned|your memory|lessons/i.test(message)) {
+      const ls = lessons(10);
+      return res.json({ reply: ls.length ? `My latest lessons:\n${ls.map((l) => `- ${l.text}`).join('\n')}` : 'No lessons yet. Teach me: "remember: ..." and I keep it forever.', spokenSummary: 'Here is what I have learned.', suggestions: ['remember: leads first', 'Hot leads plan today'] });
     }
 
     // Build context string if available
@@ -111,8 +155,10 @@ app.post('/api/vampiee/chat', async (req, res) => {
       }
     }
 
+    const historyStr = Array.isArray(history) ? history.slice(-10).map((h: any) => `${h.sender === 'user' || h.role === 'user' ? 'Mark' : 'Vampiee'}: ${String(h.text || h.content || '').slice(0, 500)}`).join('\n') : '';
     const conversationPrompt = `
 ${contextStr}
+${historyStr ? `Recent conversation:\n${historyStr}\n` : ''}
 User Prompt: ${message}
 
 Respond as Vampiee. Keep the tone sharp, charismatic, and intensely focused on the user's success.
@@ -123,7 +169,7 @@ Output format: Return your response naturally, and at the very bottom on a new l
 
     const response = await generateVampieeContent({
       contents: conversationPrompt,
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.7,
     });
 
@@ -155,11 +201,9 @@ Output format: Return your response naturally, and at the very bottom on a new l
       suggestions,
     });
   } catch (error: any) {
-    console.error('Error in /api/vampiee/chat:', error);
-    res.status(500).json({
-      error: 'Failed to communicate with Vampiee',
-      details: error.message || String(error),
-    });
+    console.warn('[Vampiee] Gemini unavailable, offline brain answering:', error?.message || error);
+    const reply = offlineReply(String(req.body?.message || ''));
+    res.json({ reply, spokenSummary: reply.split('.')[0].slice(0, 140), suggestions: ['Projects under AED 1M?', 'Golden Visa options?', 'Book a Zoom'], offline: true });
   }
 });
 
@@ -190,7 +234,7 @@ Keep it structured, punchy, and high-impact.
 
     const response = await generateVampieeContent({
       contents: prompt,
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.6,
     });
 
@@ -226,7 +270,7 @@ Format with clear bullet points, monetary projections, and execution prompts.
 
     const response = await generateVampieeContent({
       contents: prompt,
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.7,
     });
 
@@ -260,7 +304,7 @@ Provide:
 
     const response = await generateVampieeContent({
       contents: prompt,
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.5,
     });
 
@@ -427,7 +471,7 @@ Remember: Output ONLY clean JSON.
     contentParts.push({ text: userPromptText });
 
     let jsonString = '';
-    const models = ['gemini-3.8-flash', 'gemini-flash-latest'];
+    const models = [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean) as string[];
     let lastErr: any = null;
 
     for (const model of models) {
@@ -570,7 +614,7 @@ Keep a concise spokenSummary ready too.
           { text: promptText },
         ],
       },
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.4,
     });
 
@@ -610,7 +654,7 @@ ${truncated}
 
     const response = await generateVampieeContent({
       contents: prompt,
-      systemInstruction: VAMPIEE_SYSTEM_PROMPT,
+      systemInstruction: buildPrompt(),
       temperature: 0.4,
     });
 

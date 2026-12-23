@@ -332,7 +332,7 @@ export const VoiceChatView: React.FC<VoiceChatViewProps> = ({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={isListening ? 'Listening to your speech...' : 'Speak or type to Vampiee (e.g., "Check portfolio", "Add $1k to SaaS MRR", "Sync models")...'}
+              placeholder={isListening ? 'Listening...' : 'Ask Vampiee, or teach her: remember: leads first'}
               className="w-full px-4 py-3.5 bg-slate-950/70 text-slate-100 placeholder-slate-500 rounded-xl border border-slate-800 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 text-sm transition-all"
             />
           </div>
