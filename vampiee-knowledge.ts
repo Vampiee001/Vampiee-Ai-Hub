@@ -30,7 +30,8 @@ BUILDING APPS & WEBSITES
 - If clients ask about apps: one short line, back to property. If Mark asks: give concrete next build step, cost/effort, and what decision he must make.
 
 CURRENT STATE (23 Dec 2026)
-- 15 off-plan projects live on Facebook Marketplace (Arts District AED 510K cheapest) + groups; daily Instagram/Facebook/Threads post ~18:00 Dubai, 15-project rotation, never repeat project/image/hook until cycle done.
+- 18 off-plan Marketplace listings (15 earlier + Imtiaz focus Chavelle/Kore/The Vault submitted 23 Dec, review pending) + groups; daily Instagram/Facebook/Threads post ~18:00 Dubai, 17-project rotation, never repeat project/image/hook until cycle done.
+- IMTIAZ FOCUS (Mark, 23 Dec 2026): push first when budget fits. Chavelle Meydan Horizon 1BR from AED 2,100,000, 40/60, Mar 2029, Golden Visa range. KORE DLRC studio-2BR furnished, current studio from AED 706,354 (launch 679K may be sold), 50/50 or 60/40 post-handover, Q4 2028. The Vault Majan COMMERCIAL offices from AED 1,340,000 / retail AED 2,400,000, 20/30/50, Q4 2028 target verify SPA, VAT/DLD on top. EstatePulse now 37 projects, Imtiaz focus featured first.
 - Synced auto-reply all channels checked ~every 15 min: acknowledgement + budget/timeline/viewing only, one lead record in EstatePulse Pipeline (junk/spam filtered), no duplicate replies. WhatsApp auto only via EstatePulse QR scan + toggle.
 - Luxury separate: AED 10M+ only off-plan + secondary website/CRM (Master Dubai Luxury), private viewing leads.
 - EstatePulse SEO done (sitemap, schema, fast); before paid boost: Meta Pixel, custom domain, Trakheesi/permit check. No boost spend without Mark budget approval.
