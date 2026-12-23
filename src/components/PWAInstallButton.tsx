@@ -67,7 +67,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
             <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
               <div className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1.5">
                 <strong className="text-emerald-400 font-mono block">📱 Android Phone:</strong>
-                <p>1. Open this page in <strong>Chrome</strong>, tap <strong>Install App</strong> above (or ⋮ menu).</p>
+                <p>1. Local mode: laptop runs Vampiee, phone on same Wi-Fi scans the QR in the laptop window. Or open this page in <strong>Chrome</strong>, tap <strong>Install App</strong> above (or ⋮ menu).</p>
                 <p>2. Tap <strong>Install / Add to Home screen</strong>. Vampiee icon appears like a normal app.</p>
                 <p>3. Open it, enter your access code once. Teach her: type <strong>remember: ...</strong></p>
               </div>

@@ -2,9 +2,11 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import os from 'node:os';
 import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
+import { recordChat, syncDrive, scheduleExport, lessonsTxt, chatTxt, viewerHtml, driveDir } from './vampiee-drive';
 
 dotenv.config();
 
@@ -110,6 +112,7 @@ function offlineReply(message: string): string {
 app.get('/api/vampiee/memory', (_req, res) => res.json({ lessons: lessons(100), count: lessons(1000).length }));
 app.post('/api/vampiee/teach', (req, res) => {
   const r = teach(req.body?.lesson || req.body?.text || '', req.body?.category || 'general', 'mark');
+  scheduleExport();
   res.status(r.ok ? 200 : 400).json(r);
 });
 app.post('/api/vampiee/feedback', (req, res) => {
@@ -119,6 +122,25 @@ app.post('/api/vampiee/feedback', (req, res) => {
 });
 app.post('/api/vampiee/learn/daily', (_req, res) => res.json({ ok: true, ran: dailyLearnIfDue(), count: lessons(1000).length }));
 app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Boolean(process.env.GEMINI_API_KEY), models: [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean), lessons: lessons(1000).length }));
+
+// Google Drive sync (text/html only, local Drive-for-Desktop folder, no cloud server)
+app.get('/api/vampiee/drive/status', (_req, res) => res.json({ configured: Boolean(driveDir()), dir: driveDir() || '(not set - exports to data/export)', lessons: lessons(1000).length }));
+app.post('/api/vampiee/drive/sync', (_req, res) => res.json(syncDrive()));
+app.get('/api/vampiee/export.html', (_req, res) => { res.setHeader('Content-Type','text/html; charset=utf-8'); res.send(viewerHtml()); });
+app.get('/api/vampiee/export.txt', (_req, res) => { res.setHeader('Content-Type','text/plain; charset=utf-8'); res.send(lessonsTxt() + '\n\n' + chatTxt()); });
+app.post('/api/vampiee/import', (req, res) => {
+  const text = String(req.body?.text || '');
+  let added = 0;
+  for (const raw of text.split('\n')) {
+    const line = raw.trim().replace(/^[-*]\s*/, '');
+    if (line.length < 4) continue;
+    const before = lessons(1000).length;
+    const r = teach(line, 'import', 'import');
+    if (r.ok && lessons(1000).length > before) added++;
+  }
+  scheduleExport();
+  res.json({ ok: true, added, lessons: lessons(1000).length });
+});
 
 // Chat with Vampiee
 app.post('/api/vampiee/chat', async (req, res) => {
@@ -132,10 +154,12 @@ app.post('/api/vampiee/chat', async (req, res) => {
     const teachMatch = String(message).match(/^\s*(remember|correct|teach)[:\s]+(.+)/i);
     if (teachMatch) {
       const r = teach(teachMatch[2], teachMatch[1].toLowerCase() === 'correct' ? 'correction' : 'general', 'chat');
+      recordChat(String(message), r.ok ? 'Saved to my memory' : 'Not saved');
       return res.json({ reply: r.ok ? `Saved to my memory ✅ I will use it from now: "${teachMatch[2].trim().slice(0, 200)}"` : `Not saved: ${r.reason}`, spokenSummary: 'Saved to my memory.', suggestions: ['What have you learned?', 'Hot leads plan today', 'Projects under AED 1M?'] });
     }
     if (/what have you learned|your memory|lessons/i.test(message)) {
       const ls = lessons(10);
+      recordChat(String(message), 'Lessons listed');
       return res.json({ reply: ls.length ? `My latest lessons:\n${ls.map((l) => `- ${l.text}`).join('\n')}` : 'No lessons yet. Teach me: "remember: ..." and I keep it forever.', spokenSummary: 'Here is what I have learned.', suggestions: ['remember: leads first', 'Hot leads plan today'] });
     }
 
@@ -205,6 +229,7 @@ Output format: Return your response naturally, and at the very bottom on a new l
     // Generate a concise spoken summary for speech synthesis (under 2 sentences)
     const spokenSummary = reply.split('\n')[0].replace(/[*#_`]/g, '').slice(0, 140);
 
+    recordChat(String(message), reply);
     res.json({
       reply,
       spokenSummary,
@@ -213,6 +238,7 @@ Output format: Return your response naturally, and at the very bottom on a new l
   } catch (error: any) {
     console.warn('[Vampiee] Gemini unavailable, offline brain answering:', error?.message || error);
     const reply = offlineReply(String(req.body?.message || ''));
+    recordChat(String(req.body?.message || ''), reply);
     res.json({ reply, spokenSummary: reply.split('.')[0].slice(0, 140), suggestions: ['Projects under AED 1M?', 'Golden Visa options?', 'Book a Zoom'], offline: true });
   }
 });
@@ -1405,8 +1431,16 @@ async function startServer() {
     });
   }
 
+  const sync = syncDrive();
+  console.log(`[Vampiee] Drive sync: ${sync.configured ? sync.dir : 'not configured (data/export)'} - ${sync.lessons} lessons, imported ${sync.importedLessons} lessons/${sync.importedChat} chat${sync.error ? ' ERROR ' + sync.error : ''}`);
   app.listen(port, '0.0.0.0', () => {
-    console.log(`[Vampiee] Server active on port ${port}`);
+    console.log(`[Vampiee] Laptop: http://localhost:${port}`);
+    try {
+      const nets = Object.values(os.networkInterfaces()).flat() as any[];
+      for (const n of nets.filter((i: any) => i && i.family === 'IPv4' && !i.internal)) {
+        console.log(`[Vampiee] Phone (same Wi-Fi): http://${n.address}:${port}`);
+      }
+    } catch {}
   });
 }
 
