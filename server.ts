@@ -16,6 +16,16 @@ const port = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: '15mb' }));
 
+// Private app gate: when VAMPIEE_ACCESS_CODE is set on the host, every API
+// call (chat/teach/memory/downloads) needs it — public URL, private Vampiee.
+app.use('/api', (req, res, next) => {
+  const code = process.env.VAMPIEE_ACCESS_CODE;
+  if (!code || req.path === '/vampiee/health') return next();
+  const given = String(req.headers['x-vampiee-access'] || '');
+  if (given.length === code.length && given === code) return next();
+  return res.status(401).json({ error: 'access_code_required' });
+});
+
 // Initialize GoogleGenAI server-side with telemetry header
 const ai = new GoogleGenAI({
   apiKey: process.env.GEMINI_API_KEY || '',

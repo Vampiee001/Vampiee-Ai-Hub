@@ -24,3 +24,20 @@ Vampiee improves three ways, all the time:
 - Memory API: `GET /api/vampiee/memory`, `POST /api/vampiee/teach {lesson, category}`,
   `POST /api/vampiee/feedback {note}`.
 - Run: `npm run dev` (or `npm start`), `PORT` env optional.
+
+## Install as app — phone + laptop (PWA)
+Vampiee is an installable PWA (manifest + icons + service worker already in
+the build). She needs one live HTTPS URL first:
+1. Deploy once on Render via `render.yaml` (Blueprint): set `GEMINI_API_KEY`
+   and your own `VAMPIEE_ACCESS_CODE` in Render env (never in chat/code).
+   The 1 GB disk at `/var/data` keeps her lessons forever.
+2. **Android phone:** open the URL in Chrome → tap **Install App** (or ⋮ →
+   Install / Add to Home screen) → icon on home screen, opens full-screen.
+3. **Laptop:** open the URL in Chrome/Edge → **Install App** / address-bar
+   install icon → shortcut on Desktop/Start/Dock, own window.
+4. First open on each device: enter the access code once (saved on device).
+   Phone + laptop share the same server memory — teach on one, she knows
+   it on both.
+5. Spark teaches her daily: a scheduled job reviews Mark's business changes
+   and updates `vampiee-knowledge.ts` + pushes; Render auto-deploys, and
+   installed apps auto-update (service worker autoUpdate).

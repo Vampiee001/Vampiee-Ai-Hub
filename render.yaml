@@ -1,0 +1,26 @@
+# Vampiee AI Hub — one-click Render Blueprint (Mark: New > Blueprint > this repo)
+# Cost: Starter web service + 1 GB disk (same as EstatePulse). Do NOT use free
+# tier: memory lessons need the persistent disk or they reset on redeploy.
+services:
+  - type: web
+    name: vampiee-ai-hub
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/vampiee/health
+    disk:
+      name: vampiee-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATA_DIR
+        value: /var/data
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VAMPIEE_ACCESS_CODE
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest

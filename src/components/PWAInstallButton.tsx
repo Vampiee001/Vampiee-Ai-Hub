@@ -15,7 +15,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
     return (
       <span className="hidden sm:flex items-center gap-1 text-[11px] font-mono px-2 py-1 rounded-lg bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
         <CheckCircle className="w-3 h-3" />
-        Laptop App Active
+        Vampiee App Active
       </span>
     );
   }
@@ -26,10 +26,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
       <button
         onClick={install}
         className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-rose-600 to-purple-600 hover:from-rose-500 hover:to-purple-500 text-white text-xs font-semibold flex items-center gap-1.5 shadow-md shadow-rose-950/40 transition-all cursor-pointer animate-pulse"
-        title="Install Vampiee directly as an app on your laptop desktop"
+        title="Install Vampiee as an app on phone or laptop"
       >
         <Download className="w-3.5 h-3.5" />
-        <span>Install to Laptop</span>
+        <span>Install App</span>
       </button>
     );
   }
@@ -40,10 +40,10 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
       <button
         onClick={() => setShowGuide(true)}
         className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-        title="Make Vampiee an app on your laptop desktop"
+        title="Install Vampiee on phone or laptop"
       >
         <Monitor className="w-3.5 h-3.5 text-rose-400" />
-        <span>Install to Laptop</span>
+        <span>Install App</span>
       </button>
 
       {showGuide && (
@@ -53,7 +53,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
               <div className="flex items-center space-x-2">
                 <Monitor className="w-5 h-5 text-rose-400" />
                 <h3 className="text-base font-bold text-white">
-                  Add Vampiee App to Laptop Desktop
+                  Install Vampiee — Phone & Laptop
                 </h3>
               </div>
               <button
@@ -65,9 +65,18 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ variant = 'n
             </div>
 
             <div className="space-y-3 text-xs text-slate-300 leading-relaxed">
-              <p>
-                To run Vampiee as a standalone windowed desktop app with its own moving icon on your laptop:
-              </p>
+              <div className="p-3.5 rounded-xl bg-slate-950 border border-emerald-500/30 space-y-1.5">
+                <strong className="text-emerald-400 font-mono block">📱 Android Phone:</strong>
+                <p>1. Open this page in <strong>Chrome</strong>, tap <strong>Install App</strong> above (or ⋮ menu).</p>
+                <p>2. Tap <strong>Install / Add to Home screen</strong>. Vampiee icon appears like a normal app.</p>
+                <p>3. Open it, enter your access code once. Teach her: type <strong>remember: ...</strong></p>
+              </div>
+              <div className="p-3.5 rounded-xl bg-slate-950 border border-indigo-500/30 space-y-1.5">
+                <strong className="text-indigo-400 font-mono block">💻 Laptop (Chrome / Edge):</strong>
+                <p>1. Click <strong>Install App</strong> above, or the install icon in the address bar.</p>
+                <p>2. Confirm <strong>Install</strong> — shortcut goes to Desktop / Start menu / Dock.</p>
+                <p>Same account, same memory as phone.</p>
+              </div>
 
               <div className="p-3.5 rounded-xl bg-slate-950 border border-rose-500/30 space-y-2.5">
                 <strong className="text-rose-400 font-mono block">
