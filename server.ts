@@ -123,6 +123,62 @@ app.post('/api/vampiee/feedback', (req, res) => {
 app.post('/api/vampiee/learn/daily', (_req, res) => res.json({ ok: true, ran: dailyLearnIfDue(), count: lessons(1000).length }));
 app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Boolean(process.env.GEMINI_API_KEY), models: [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean), lessons: lessons(1000).length }));
 
+// --- Vampiee Brain Server: her own server inside the Brain Hub ---
+// Knowledge search + brain status. No Gemini needed, access-code gated
+// by the /api middleware above (only /vampiee/health is public).
+const BRAIN_STARTED_AT = new Date().toISOString();
+const BRAIN_VERSION = 'brain-server-1.0';
+
+function brainStatus() {
+  const online = Boolean(process.env.GEMINI_API_KEY);
+  return {
+    ok: true,
+    name: 'Vampiee Brain Server',
+    version: BRAIN_VERSION,
+    startedAt: BRAIN_STARTED_AT,
+    uptimeSeconds: Math.round(process.uptime()),
+    mode: online ? 'online' : 'offline',
+    geminiKey: online,
+    accessCodeSet: Boolean(process.env.VAMPIEE_ACCESS_CODE),
+    driveConfigured: Boolean(driveDir()),
+    lessons: lessons(1000).length,
+    endpoints: ['/api/vampiee/health', '/api/vampiee/brain/status', '/api/vampiee/search?q=', '/api/vampiee/memory', '/api/vampiee/teach', '/api/vampiee/chat', '/api/vampiee/export.txt', '/api/vampiee/export.html'],
+  };
+}
+app.get('/api/vampiee/brain/status', (_req, res) => res.json(brainStatus()));
+app.get('/api/vampiee/status', (_req, res) => res.json(brainStatus()));
+
+function searchBrain(query: string, limit = 20) {
+  const terms = String(query || '').toLowerCase().split(/[^a-z0-9+]+/).filter((t) => t.length > 1);
+  if (!terms.length) return { query, count: 0, results: [] as any[] };
+  const score = (text: string) => {
+    const hay = text.toLowerCase();
+    return terms.reduce((s, t) => s + (hay.includes(t) ? 1 : 0), 0);
+  };
+  const lessonHits = lessons(1000)
+    .map((l) => ({ source: 'lesson', category: l.category, date: l.date, text: l.text, score: score(`${l.category} ${l.text}`) }))
+    .filter((r) => r.score > 0);
+  const knowledgeHits = VAMPIEE_KNOWLEDGE.split('\n')
+    .map((line) => line.trim().replace(/^[-*]\s*/, ''))
+    .filter((line) => line.length > 3)
+    .map((text) => ({ source: 'knowledge', category: 'knowledge', date: '', text, score: score(text) }))
+    .filter((r) => r.score > 0);
+  const results = [...lessonHits, ...knowledgeHits]
+    .sort((a, b) => b.score - a.score)
+    .slice(0, Math.min(Math.max(limit, 1), 50));
+  return { query, count: results.length, results };
+}
+app.get('/api/vampiee/search', (req, res) => {
+  const q = String(req.query.q || req.query.query || '');
+  if (!q.trim()) return res.status(400).json({ error: 'q is required, e.g. /api/vampiee/search?q=golden+visa' });
+  res.json(searchBrain(q, Number(req.query.limit) || 20));
+});
+app.post('/api/vampiee/search', (req, res) => {
+  const q = String(req.body?.query || req.body?.q || '');
+  if (!q.trim()) return res.status(400).json({ error: 'query is required' });
+  res.json(searchBrain(q, Number(req.body?.limit) || 20));
+});
+
 // Google Drive sync (text/html only, local Drive-for-Desktop folder, no cloud server)
 app.get('/api/vampiee/drive/status', (_req, res) => res.json({ configured: Boolean(driveDir()), dir: driveDir() || '(not set - exports to data/export)', lessons: lessons(1000).length }));
 app.post('/api/vampiee/drive/sync', (_req, res) => res.json(syncDrive()));

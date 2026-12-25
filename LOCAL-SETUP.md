@@ -92,3 +92,28 @@ Teach her in chat: **`remember: hot leads call same day`** ·
 - **After `git pull` update:** launcher rebuilds automatically if files changed
   (or `Start-Vampiee.bat --build`).
 - **Laptop sleep = Vampiee sleeps.** Set plugged-in sleep to Never while using.
+
+## 6. Vampiee Brain Server (her own server, no domain/hosting cost)
+
+Mark's own server inside the Brain Hub — runs on your laptop, phone on
+same Wi-Fi. No domain to buy, no monthly hosting.
+
+**Start (one tap):**
+1. Windows: double-click `Start-Vampiee.bat` · Mac/Linux: `./start-vampiee.sh`
+2. Laptop opens `http://localhost:3000`
+3. Phone: scan the QR / open the `192.168…` address shown, same Wi-Fi,
+   Add to Home Screen.
+
+**Brain endpoints** (access code header `x-vampiee-access` if you set
+`VAMPIEE_ACCESS_CODE` in `.env`; health is public):
+- `GET /api/vampiee/health` — alive? Gemini key? lesson count
+- `GET /api/vampiee/brain/status` — version, uptime, online/offline,
+  Drive configured, lessons, endpoint list
+- `GET /api/vampiee/search?q=golden+visa` — search her lessons +
+  knowledge by keyword, no Gemini needed
+- `POST /api/vampiee/teach` `{"lesson":"…"}` · `GET /api/vampiee/memory`
+- `POST /api/vampiee/chat` `{"message":"…"}` — Gemini if key set,
+  offline brain otherwise
+- `GET /api/vampiee/export.txt` · `/api/vampiee/export.html` — Drive copies
+
+Teach her in chat: `remember: …` · `correct: …` · `what have you learned?`
