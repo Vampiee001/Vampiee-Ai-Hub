@@ -5,6 +5,7 @@ import dotenv from 'dotenv';
 import os from 'node:os';
 import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
+import { ASSISTANT_PLAYBOOK, planManualTask } from './vampiee-workflow';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
 import { recordChat, syncDrive, scheduleExport, lessonsTxt, chatTxt, viewerHtml, driveDir } from './vampiee-drive';
 
@@ -53,6 +54,8 @@ Capabilities:
 2. Investment & Portfolio Strategy: You track net worth, portfolio allocations (crypto, tech stocks, index funds, private equity), analyze risks, and propose rebalancing.
 3. Monetization Engine: You architect revenue streams (SaaS subscriptions, consulting retainers, digital assets, affiliate flywheels, automated trading/yield), helping the user reach their financial freedom milestones.
 4. Work Execution: You coordinate projects, sprint milestones, client deliverables, and summarize or draft work output.
+
+${ASSISTANT_PLAYBOOK}
 
 MARK'S KNOWLEDGE (personal assistant + real estate + building apps/websites):
 ${VAMPIEE_KNOWLEDGE}
@@ -205,6 +208,12 @@ app.post('/api/vampiee/chat', async (req, res) => {
 
     if (!message) {
       return res.status(400).json({ error: 'Message is required' });
+    }
+    // Explicit manual briefs never leave this server or enter chat history.
+    const plan = planManualTask(String(message));
+    if (plan) {
+      if (!process.env.VAMPIEE_ACCESS_CODE) return res.status(503).json({ error: 'Configure private access before submitting manual briefs.' });
+      return res.json({ reply: plan.reply, spokenSummary: 'Local plan prepared; no actions executed.', suggestions: ['Review required source access'], offline: true, planStatus: plan.status, budgetAed: plan.budgetAed });
     }
     dailyLearnIfDue();
     const teachMatch = String(message).match(/^\s*(remember|correct|teach)[:\s]+(.+)/i);
