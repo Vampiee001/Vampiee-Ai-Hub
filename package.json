@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
-    "local": "node scripts/start-local.mjs"
+    "local": "node scripts/start-local.mjs",
+    "test": "tsx --test tests/brain.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",

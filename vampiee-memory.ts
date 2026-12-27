@@ -5,6 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import { isNearDuplicate } from './vampiee-brain';
 
 export interface Lesson { id: string; date: string; category: string; text: string; source: string }
 interface Store { lessons: Lesson[]; lastDailyLearn: string }
@@ -36,7 +37,7 @@ export function teach(text: string, category = 'general', source = 'mark'): { ok
   if (clean.length < 4) return { ok: false, reason: 'too short' };
   if (SECRET.test(clean)) return { ok: false, reason: 'looks like a secret — never teach Vampiee keys/passwords' };
   const store = load();
-  if (store.lessons.some((l) => l.text.toLowerCase() === clean.toLowerCase())) return { ok: true, reason: 'already known' };
+  if (isNearDuplicate(clean, store.lessons.map((l) => l.text))) return { ok: true, reason: 'already known (near-duplicate skipped)' };
   const lesson: Lesson = { id: `l-${Date.now()}`, date: new Date().toISOString(), category: String(category).slice(0, 40), text: clean, source };
   store.lessons.push(lesson);
   store.lessons = store.lessons.slice(-MAX);

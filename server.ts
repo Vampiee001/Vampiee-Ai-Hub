@@ -7,6 +7,7 @@ import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
 import { recordChat, syncDrive, scheduleExport, lessonsTxt, chatTxt, viewerHtml, driveDir } from './vampiee-drive';
+import { MARK_APPS, rankSearch, dailyBlogDraft, healthSummary } from './vampiee-brain';
 
 dotenv.config();
 
@@ -127,7 +128,7 @@ app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Bo
 // Knowledge search + brain status. No Gemini needed, access-code gated
 // by the /api middleware above (only /vampiee/health is public).
 const BRAIN_STARTED_AT = new Date().toISOString();
-const BRAIN_VERSION = 'brain-server-1.0';
+const BRAIN_VERSION = 'brain-server-1.1';
 
 function brainStatus() {
   const online = Boolean(process.env.GEMINI_API_KEY);
@@ -142,32 +143,31 @@ function brainStatus() {
     accessCodeSet: Boolean(process.env.VAMPIEE_ACCESS_CODE),
     driveConfigured: Boolean(driveDir()),
     lessons: lessons(1000).length,
-    endpoints: ['/api/vampiee/health', '/api/vampiee/brain/status', '/api/vampiee/search?q=', '/api/vampiee/memory', '/api/vampiee/teach', '/api/vampiee/chat', '/api/vampiee/export.txt', '/api/vampiee/export.html'],
+    apps: MARK_APPS.length,
+    health: healthSummary({ geminiKey: online, accessCodeSet: Boolean(process.env.VAMPIEE_ACCESS_CODE), driveConfigured: Boolean(driveDir()), lessons: lessons(1000).length }),
+    endpoints: ['/api/vampiee/health', '/api/vampiee/brain/status', '/api/vampiee/search?q=', '/api/vampiee/apps', '/api/vampiee/blog/draft', '/api/vampiee/memory', '/api/vampiee/teach', '/api/vampiee/chat', '/api/vampiee/export.txt', '/api/vampiee/export.html'],
   };
 }
 app.get('/api/vampiee/brain/status', (_req, res) => res.json(brainStatus()));
 app.get('/api/vampiee/status', (_req, res) => res.json(brainStatus()));
 
 function searchBrain(query: string, limit = 20) {
-  const terms = String(query || '').toLowerCase().split(/[^a-z0-9+]+/).filter((t) => t.length > 1);
-  if (!terms.length) return { query, count: 0, results: [] as any[] };
-  const score = (text: string) => {
-    const hay = text.toLowerCase();
-    return terms.reduce((s, t) => s + (hay.includes(t) ? 1 : 0), 0);
-  };
-  const lessonHits = lessons(1000)
-    .map((l) => ({ source: 'lesson', category: l.category, date: l.date, text: l.text, score: score(`${l.category} ${l.text}`) }))
-    .filter((r) => r.score > 0);
-  const knowledgeHits = VAMPIEE_KNOWLEDGE.split('\n')
-    .map((line) => line.trim().replace(/^[-*]\s*/, ''))
-    .filter((line) => line.length > 3)
-    .map((text) => ({ source: 'knowledge', category: 'knowledge', date: '', text, score: score(text) }))
-    .filter((r) => r.score > 0);
-  const results = [...lessonHits, ...knowledgeHits]
-    .sort((a, b) => b.score - a.score)
-    .slice(0, Math.min(Math.max(limit, 1), 50));
+  const docs = [
+    ...lessons(1000).map((l) => ({ source: 'lesson', category: l.category, date: l.date, text: l.text })),
+    ...VAMPIEE_KNOWLEDGE.split('\n').map((line) => line.trim().replace(/^[-*]\s*/, '')).filter((line) => line.length > 3)
+      .map((text) => ({ source: 'knowledge', category: 'knowledge', date: '', text })),
+    ...MARK_APPS.map((a) => ({ source: 'app', category: a.stream, date: '', text: `${a.name} (${a.repo}): ${a.status}. Next: ${a.nextStep}` })),
+  ];
+  const results = rankSearch(query, docs, limit);
   return { query, count: results.length, results };
 }
+// App registry + no-repeat daily blog draft (draft only, Mark approves publish)
+app.get('/api/vampiee/apps', (_req, res) => res.json({ count: MARK_APPS.length, apps: MARK_APPS }));
+app.get('/api/vampiee/blog/draft', (req, res) => {
+  const date = String(req.query.date || new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Dubai' }));
+  const used = String(req.query.used || '').split(',').map((x) => x.trim()).filter(Boolean);
+  res.json(dailyBlogDraft(date, used));
+});
 app.get('/api/vampiee/search', (req, res) => {
   const q = String(req.query.q || req.query.query || '');
   if (!q.trim()) return res.status(400).json({ error: 'q is required, e.g. /api/vampiee/search?q=golden+visa' });
