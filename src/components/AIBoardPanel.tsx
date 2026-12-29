@@ -39,7 +39,29 @@ function entryText(e: BoardEntry): string {
   return `### ${e.at} Dubai — From: ${e.from} → To: ${e.to}\n- Task: ${e.task}\n- Status: ${e.status}\n- Details: written in Vampiee OS chat box AI Board\n- Done-proof: not yet`;
 }
 
-export const AIBoardPanel: React.FC = () => {
+const COMMAND_EXAMPLES = ['Read AI Board', 'Today stone', 'Leads status', 'Apps status', 'Do Spark tasks'];
+
+const STONES: Record<string, string> = {
+  Monday: 'Left: Golden Rutilated Quartz. Right: Aquamarine.',
+  Tuesday: 'Left: Golden Rutilated Quartz. Right: Red Jasper / Carnelian.',
+  Wednesday: 'Left: Golden Rutilated Quartz. Right: Blue Chalcedony or Turquoise + Blue Topaz in pocket.',
+  Thursday: 'Left: Golden Rutilated Quartz. Right: Green Aventurine + Pyrite on desk.',
+  Friday: 'Left: Golden Rutilated Quartz. Right: Tiger\'s Eye with Red Coral Fish + Pyrite on desk.',
+  Saturday: 'Left: Golden Rutilated Quartz. Right: Lavender Amethyst mix.',
+  Sunday: 'Left: Golden Rutilated Quartz. Right: Black Onyx or Lava Stone.',
+};
+
+function vampieePlan(command: string): string {
+  const c = command.toLowerCase();
+  const day = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dubai', weekday: 'long' }).format(new Date());
+  if (/stone/.test(c)) return `💎 Today (${day}, Dubai): ${STONES[day]} Black Tourmaline stays at home. Status: done.`;
+  if (/lead/.test(c)) return '🎯 Leads plan: check EstatePulse CRM + channels, qualify budget/timeline/cash-mortgage/viewing, Hot/Warm/Cold, junk separate. No price/terms promises. Blocked items go to Mark with a draft. Status: doing — next proof is the updated lead list.';
+  if (/app/.test(c)) return '📱 Apps status: EstatePulse (Cloudflare), Daily Stones, Vampiee OS phone, Vampiee Notes live. Premium AI/Stripe + other-AI worker wait for Mark keys in Cloudflare. Status: doing — no spend, no fake checkout.';
+  if (/board|spark|sprk|task/.test(c)) return `🧠 I understand. Plan: 1) Read AI-BOARD.md open tasks (${OPEN_TASKS.length} open). 2) Claim one with a "doing" entry. 3) Do what I can locally as Spark's laptop hands. 4) Append done-proof. Blocked = one exact tap for Mark. Status: doing.`;
+  return `⚡ Command received: "${command}". Plan: 1) Check AI Board + knowledge. 2) Claim it "doing". 3) Do the safe local part now, never spend/post/promise terms without Mark. 4) Report done-proof or one exact Mark tap if blocked. Status: doing.`;
+}
+
+export const AIBoardPanel: React.FC<{ onCommand?: (cmd: string) => void }> = ({ onCommand }) => {
   const [entries, setEntries] = useState<BoardEntry[]>(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; }
   });
@@ -48,6 +70,22 @@ export const AIBoardPanel: React.FC = () => {
   const [status, setStatus] = useState('open');
   const [task, setTask] = useState('');
   const [note, setNote] = useState('');
+  const [cmdFrom, setCmdFrom] = useState('Spark');
+  const [command, setCommand] = useState('');
+  const [cmdReply, setCmdReply] = useState('');
+  const [lastCmdEntry, setLastCmdEntry] = useState<BoardEntry | null>(null);
+
+  const sendCommand = (raw?: string) => {
+    const cmd = (raw ?? command).trim();
+    if (!cmd) return;
+    const entry: BoardEntry = { from: cmdFrom, to: 'Vampiee', status: 'doing', task: `⚡ Spark Command: ${cmd}`, at: dubaiNow() };
+    setEntries((prev) => [...prev, entry]);
+    setLastCmdEntry(entry);
+    setCmdReply(vampieePlan(cmd));
+    setCommand('');
+    onCommand?.(cmd);
+    setNote('Command saved in this chat box. Copy board entry to share it with all AIs on GitHub.');
+  };
 
   useEffect(() => {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(entries)); } catch { /* device only */ }
@@ -82,6 +120,47 @@ export const AIBoardPanel: React.FC = () => {
           className="mt-2 inline-flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold">
           <ExternalLink className="w-3.5 h-3.5" /> Open GitHub AI-BOARD.md
         </a>
+      </div>
+
+      <div className="p-3 rounded-2xl bg-slate-950/70 border border-amber-500/40 space-y-2">
+        <p className="text-xs font-extrabold text-white">⚡ Spark Command</p>
+        <p className="text-[11px] text-slate-400">Mark or Spark types a command here. Vampiee replies with plan + status in this chat, saves it, and it can be copied to the GitHub board.</p>
+        <div className="flex flex-wrap gap-1.5">
+          {COMMAND_EXAMPLES.map((ex) => (
+            <button key={ex} onClick={() => sendCommand(ex)}
+              className="text-[11px] px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-amber-600 text-slate-200 hover:text-white border border-slate-700 cursor-pointer">{ex}</button>
+          ))}
+        </div>
+        <div className="flex gap-1.5">
+          <select aria-label="Command from" value={cmdFrom} onChange={(e) => setCmdFrom(e.target.value)} className={selectCls}>
+            {['Spark', 'Mark'].map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <input value={command} onChange={(e) => setCommand(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); sendCommand(); } }}
+            placeholder="Type command for Vampiee…"
+            className="flex-1 min-w-0 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500" />
+          <button onClick={() => sendCommand()} disabled={!command.trim()}
+            className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 disabled:opacity-40 text-white rounded-lg text-[11px] font-bold cursor-pointer">
+            <Send className="w-3.5 h-3.5" /> Send to Vampiee
+          </button>
+        </div>
+        {cmdReply && (
+          <div className="p-2.5 rounded-xl bg-slate-900 border border-slate-800 text-[11px] text-slate-200 leading-relaxed whitespace-pre-wrap">
+            <span className="font-bold text-rose-400 font-mono block mb-1">Vampiee:</span>{cmdReply}
+          </div>
+        )}
+        {lastCmdEntry && (
+          <div className="flex flex-wrap gap-1.5">
+            <button onClick={() => copy(entryText(lastCmdEntry) + `\n- Vampiee reply: ${cmdReply}`, 'Command entry')}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] cursor-pointer">
+              <ClipboardCopy className="w-3.5 h-3.5" /> Copy board entry
+            </button>
+            <a href={BOARD_URL} target="_blank" rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold">
+              <ExternalLink className="w-3.5 h-3.5" /> Open GitHub board
+            </a>
+          </div>
+        )}
       </div>
 
       <div className="p-3 rounded-2xl bg-slate-950/60 border border-slate-800">

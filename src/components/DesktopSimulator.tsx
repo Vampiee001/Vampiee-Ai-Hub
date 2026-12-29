@@ -400,11 +400,11 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
             </button>
             <button onClick={() => setChatTab('board')}
               className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${chatTab === 'board' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>
-              🧠 AI Board
+              🧠 AI Board · ⚡ Spark Command
             </button>
           </div>
 
-          {chatTab === 'board' ? <AIBoardPanel /> : (<>
+          {chatTab === 'board' ? <AIBoardPanel onCommand={onSpeakCommand} /> : (<>
           {/* Center Avatar & Voice Stage (Cartoon Bat or Core Orb) */}
           <div className="py-6 flex flex-col items-center justify-center space-y-4">
             {avatarStyle === 'cartoon' ? (
