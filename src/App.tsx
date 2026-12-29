@@ -40,7 +40,7 @@ import { AppsTradingHubView } from './components/AppsTradingHubView';
 import { LaptopCompanionView } from './components/LaptopCompanionView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
-const VALID_TABS: ActiveTab[] = ['chat', 'laptop', 'apps', 'music', 'contacts', 'mind_sync', 'ai_sync', 'investments', 'monetization', 'work'];
+const VALID_TABS: ActiveTab[] = ['vampiee_os', 'chat', 'laptop', 'apps', 'music', 'contacts', 'mind_sync', 'ai_sync', 'investments', 'monetization', 'work'];
 
 export default function App() {
   // Navigation & View Mode (also supports PWA launch shortcuts via ?tab=...)
@@ -531,6 +531,36 @@ export default function App() {
           />
 
           <main className="flex-1 p-4 md:p-6 overflow-hidden">
+            {activeTab === 'vampiee_os' && (
+              <section className="h-full flex flex-col overflow-hidden rounded-2xl border border-rose-500/30">
+                <div className="px-4 py-2 bg-slate-950/90 border-b border-slate-800 flex items-center justify-between">
+                  <h2 className="text-sm font-extrabold text-white">🦇 Vampiee OS — inside Brain Hub</h2>
+                  <span className="text-[11px] text-slate-400">Built-in Brain Hub section • chat box has 💬 Chat Vampiee | 🧠 AI Board tabs</span>
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <DesktopSimulator
+                    onOpenStudio={() => setActiveTab('chat')}
+                    onOpenTab={(tab) => setActiveTab(tab)}
+                    isListening={isListening}
+                    isSpeaking={isSpeaking}
+                    onToggleMic={handleToggleMic}
+                    onStopSpeaking={handleStopSpeaking}
+                    lastReply={lastReply}
+                    onSpeakCommand={handleSendMessage}
+                    isLoading={isLoading}
+                    portfolioNetWorth={totalNetWorth}
+                    monthlyRevenue={monthlyRevenue}
+                    pendingTasksCount={pendingTasksCount}
+                    syncedAIs={syncedAIs}
+                    avatarStyle={avatarStyle}
+                    onToggleAvatarStyle={setAvatarStyle}
+                    personalSync={personalSync}
+                    connectedApps={connectedApps}
+                  />
+                </div>
+              </section>
+            )}
+
             {activeTab === 'chat' && (
               <VoiceChatView
                 messages={messages}

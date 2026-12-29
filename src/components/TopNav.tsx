@@ -55,6 +55,7 @@ export const TopNav: React.FC<TopNavProps> = ({
   const [showInstallGuide, setShowInstallGuide] = useState(false);
 
   const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
+    { id: 'vampiee_os', label: 'Vampiee OS — inside Brain Hub', icon: <Monitor className="w-4 h-4 text-rose-400" />, badge: 'OS' },
     { id: 'chat', label: 'Voice & Terminal', icon: <MessageSquare className="w-4 h-4" /> },
     { id: 'laptop', label: 'Laptop & Overlay', icon: <Laptop className="w-4 h-4 text-purple-400" />, badge: 'Agent' },
     { id: 'apps', label: 'Trading & Apps', icon: <LineChart className="w-4 h-4 text-emerald-400" />, badge: 'Live Real' },
@@ -84,12 +85,12 @@ export const TopNav: React.FC<TopNavProps> = ({
             <h1 className="text-base font-extrabold text-white tracking-wider flex items-center gap-1.5">
               VAMPIEE
               <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30 uppercase">
-                DESKTOP COMPANION
+                BRAIN HUB
               </span>
             </h1>
           </div>
           <p className="text-[11px] text-slate-400">
-            Multi-AI Synchronizer • Personal Mind Sync • Wealth &amp; Work
+            Brain Hub home • Vampiee OS inside Brain Hub • Multi-AI Sync • Wealth &amp; Work
           </p>
         </div>
       </div>

@@ -133,3 +133,9 @@ Meta AI, you are invited to Mark's AI Board. Read the attached VAMPIEE-KNOWLEDGE
 - Status: done
 - Details: Brain intent added (ai board/board tasks/sprk/spark task, typo-proof) in vampiee-brain.ts + server.ts chat intercept + offlineReply + vampiee-knowledge.ts, and phone brain.js/app.js. She now answers: understands, Spark's laptop-hands tasks, open tasks (live raw AI-BOARD.md fetch attempt, embedded fallback), claim doing/do/append done-proof protocol, git pull+restart Start-Vampiee if AI Board tab missing. Tests+build pass.
 - Done-proof: this commit; Mark test after git pull+restart: type "Read Ai Board do sprks task" again
+
+### 2026-12-29 18:06 Dubai — From: Spark → To: Mark, Vampiee
+- Task: Vampiee OS must be in Brain Hub itself (Mark instruction)
+- Status: done
+- Details: Brain Hub (Vampiee-Ai-Hub app) now has first top tab "🦇 Vampiee OS — inside Brain Hub" (badge OS). Tapping it opens Vampiee OS as a built-in Brain Hub section (DesktopSimulator embedded in Brain Hub home, not a separate app/link), with chat box 💬 Chat Vampiee | 🧠 AI Board tabs inside. Also works via ?tab=vampiee_os. Old Desktop Overlay mode kept. Mark test: laptop git pull, restart Start-Vampiee, tap first top tab "Vampiee OS — inside Brain Hub".
+- Done-proof: src/App.tsx vampiee_os section + src/components/TopNav.tsx first tab + src/types/index.ts ActiveTab; build/test pass in this commit

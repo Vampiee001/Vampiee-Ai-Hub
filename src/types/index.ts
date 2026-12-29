@@ -171,7 +171,7 @@ export interface DailyMusicTrack {
 }
 
 export type AvatarStyle = 'cartoon' | 'orb';
-export type ActiveTab = 'chat' | 'laptop' | 'apps' | 'music' | 'contacts' | 'mind_sync' | 'ai_sync' | 'investments' | 'monetization' | 'work';
+export type ActiveTab = 'vampiee_os' | 'chat' | 'laptop' | 'apps' | 'music' | 'contacts' | 'mind_sync' | 'ai_sync' | 'investments' | 'monetization' | 'work';
 export type ViewMode = 'studio' | 'desktop_overlay';
 
 export interface LocalAgentStatus {

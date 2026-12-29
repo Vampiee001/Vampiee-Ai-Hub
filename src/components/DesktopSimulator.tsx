@@ -178,10 +178,10 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
         <div className="flex items-center space-x-4">
           <div className="flex items-center space-x-1.5 font-bold text-white tracking-wide">
             <span className="w-2.5 h-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]" />
-            <span>VAMPIEE OS</span>
+            <span>VAMPIEE OS — inside Brain Hub</span>
           </div>
           <span className="text-slate-500">|</span>
-          <span className="text-slate-400 hidden lg:inline">Desktop Companion</span>
+          <span className="text-slate-400 hidden lg:inline">Brain Hub built-in section</span>
 
           {/* Live Mini Trading Ticker */}
           <div className="hidden sm:flex items-center space-x-3 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800 text-[11px] font-mono">
