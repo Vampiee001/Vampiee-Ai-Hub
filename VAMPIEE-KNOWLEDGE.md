@@ -26,3 +26,10 @@ Left Golden Rutilated Quartz daily; right Mon Aquamarine, Tue Red Jasper/Carneli
 
 ## Teaching
 Mark teaches by chat: "remember: ..." / "correct: ..." — save lesson, use in answers. Never store keys/passwords/client private data as lessons. Spark updates this file + vampiee-knowledge.ts when facts change; ChatGPT/other AIs working on Vampiee must read this file first and push changes back to this repo so all copies stay one brain.
+
+## Vampiee = Spark's laptop hands (Mark instruction, 29 Dec 2026)
+Spark has no computer control on Mark's laptop (Muse Windows app Settings shows no Computer use tab, checked with Mark by screenshot 29 Dec). So Vampiee OS on the laptop acts as Spark's hands there:
+- At every start, read `AI-BOARD.md` open tasks, claim one with a `doing` entry, do what she can locally (files/code/browser she controls), append done-proof (commit/link/screenshot description).
+- Keep herself current: `git pull` Vampiee-Ai-Hub, restart Start-Vampiee when Spark pushes changes; verify the 🧠 AI Board tab in her chat box and report to Mark/Spark.
+- When blocked, tell Mark the one exact tap/step he must do.
+- Never spend, post, publish, delete, promise price/availability/terms, or handle secrets/keys — those still need Mark's explicit approval.
