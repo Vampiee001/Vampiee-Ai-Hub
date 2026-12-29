@@ -69,7 +69,9 @@ export default function App() {
     loadFromStorage('projects', INITIAL_PROJECTS)
   );
   const [syncedAIs, setSyncedAIs] = useState<SyncedAIModel[]>(() =>
-    loadFromStorage('syncedAIs', INITIAL_SYNCED_AIS)
+    // Honest migration: old saved 'synced/online' was fake — reset all to standby.
+    // Real connection is detected server-side by key/config in AI Sync Grid.
+    loadFromStorage('syncedAIs', INITIAL_SYNCED_AIS).map((ai) => ({ ...ai, status: 'standby' as const }))
   );
   const [personalSync, setPersonalSync] = useState<PersonalSyncState>(() =>
     loadFromStorage('personalSync', INITIAL_PERSONAL_SYNC)
@@ -77,9 +79,11 @@ export default function App() {
   const [messages, setMessages] = useState<ChatMessage[]>(() =>
     loadFromStorage('messages', INITIAL_MESSAGES)
   );
-  const [connectedApps, setConnectedApps] = useState<ConnectedAppItem[]>(() =>
-    loadFromStorage('connectedApps', INITIAL_CONNECTED_APPS)
-  );
+  const [connectedApps, setConnectedApps] = useState<ConnectedAppItem[]>(() => {
+    const saved = loadFromStorage('connectedApps', INITIAL_CONNECTED_APPS);
+    const missingReal = INITIAL_CONNECTED_APPS.filter((a) => a.badge?.startsWith('Real') && !saved.some((x) => x.id === a.id));
+    return [...missingReal, ...saved];
+  });
   const [tradeJournal, setTradeJournal] = useState<TradeJournalEntry[]>(() =>
     loadFromStorage('tradeJournal', INITIAL_TRADE_JOURNAL)
   );
@@ -286,7 +290,7 @@ export default function App() {
     setSyncedAIs((prev) =>
       prev.map((ai) =>
         ai.id === id
-          ? { ...ai, status: ai.status === 'standby' ? 'synced' : 'standby' }
+          ? { ...ai, status: 'standby' }
           : ai
       )
     );
@@ -308,7 +312,7 @@ export default function App() {
       });
       const data = await res.json();
       if (data.plan) {
-        speechService.speak("Mission dispatched and synthesized across your AI fleet.");
+        speechService.speak("Vampiee plan ready. Other AIs need AI Board invite — not connected automatically.");
         return data.plan;
       }
     } catch (e) {

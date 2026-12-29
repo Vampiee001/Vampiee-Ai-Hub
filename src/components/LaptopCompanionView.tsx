@@ -786,7 +786,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
               <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 text-[11px] text-slate-400 space-y-1">
                 <p>✓ Runs outside regular browser tabs</p>
                 <p>✓ Pin straight to Windows Taskbar or Mac Dock</p>
-                <p>✓ Connects straight to your live synced workspace</p>
+                <p>✓ Opens this Brain Hub workspace (local/browser)</p>
               </div>
             </div>
 
@@ -1078,7 +1078,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
               <div>
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <Monitor className="w-4 h-4 text-rose-400" />
-                  Live Other-Apps Screen Vision Sync
+                  Other-Apps Screen Vision (only when Mark shares screen)
                 </h3>
                 <p className="text-xs text-slate-400">
                   Share any open app on your laptop (TradingView, Binance, Excel, VS Code, Chrome) so Vampiee can see it and assist live.
@@ -1171,7 +1171,7 @@ export const LaptopCompanionView: React.FC<LaptopCompanionViewProps> = ({
           <div className="lg:col-span-5 rounded-2xl bg-slate-900/90 border border-slate-800 p-4 flex flex-col space-y-3">
             <h4 className="text-sm font-bold text-white flex items-center gap-2 pb-2 border-b border-slate-800">
               <Sparkles className="w-4 h-4 text-emerald-400" />
-              Vampiee Live App Insights
+              Vampiee App Insights (local/demo unless connected)
             </h4>
 
             {lastSnapshotUrl && (

@@ -40,6 +40,18 @@ test('AI Board intent incl Mark typo screenshot', () => {
   assert.ok(isAIBoardIntent('spark task'));
   assert.ok(!isAIBoardIntent('golden visa options'));
   const r = aiBoardReply();
-  assert.match(r, /laptop hands/); assert.match(r, /git pull/); assert.match(r, /AI Board tab/); assert.match(r, /done-proof/);
+  assert.match(r, /laptop hands/); assert.match(r, /git pull/); assert.match(r, /AI Board tab/); assert.match(r, /done-proof/i);
   assert.equal(parseAIBoardOpenTasks('| 1 | Do thing | Mark | open |').length, 1);
+});
+
+import { inviteText, boardEntryText, vampieeDispatchPlan, connectionFor } from '../src/utils/aiDispatch';
+test('AI dispatch honest: invite + board entry, no fake synced claim', () => {
+  const inv = inviteText('Claude', 'Fix KORE page');
+  assert.match(inv, /AI Board/); assert.match(inv, /claim/); assert.match(inv, /done-proof/i);
+  const entry = boardEntryText('Fix KORE page', ['Claude', 'Gemini'], ['Gemini'], '2026-12-29 18:10');
+  assert.match(entry, /Not connected — invite via AI Board: Claude/);
+  assert.ok(!/NODES SYNCED|fleet synchronized/i.test(entry));
+  assert.match(vampieeDispatchPlan('x', ['Claude'], []), /none detected/);
+  assert.equal(connectionFor('claude-sonnet', null), false);
+  assert.equal(connectionFor('gemini-brain', { 'gemini-brain': true }), true);
 });

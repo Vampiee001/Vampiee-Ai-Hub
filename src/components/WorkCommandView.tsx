@@ -293,7 +293,7 @@ export const WorkCommandView: React.FC<WorkCommandViewProps> = ({
               {currentUser ? (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  CALENDAR SYNCED: {currentUser.email}
+                  GOOGLE SIGNED IN: {currentUser.email}
                 </span>
               ) : (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
@@ -550,7 +550,7 @@ export const WorkCommandView: React.FC<WorkCommandViewProps> = ({
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-bold text-white flex items-center gap-2">
                   <Briefcase className="w-4 h-4 text-purple-400" />
-                  Active Deliverables &amp; AI Fleet Delegations
+                  Deliverables (local/demo) &amp; AI Board delegations
                 </h3>
                 <span className="text-xs font-mono text-slate-400">
                   {projects.length} Projects

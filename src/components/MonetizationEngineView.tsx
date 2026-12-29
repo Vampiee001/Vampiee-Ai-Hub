@@ -246,7 +246,7 @@ export const MonetizationEngineView: React.FC<MonetizationEngineViewProps> = ({
         {/* Active Streams Grid */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white">Active Monetization Streams ({streams.length})</h3>
+            <h3 className="text-sm font-bold text-white">Monetization Streams (demo/local until Mark edits) ({streams.length})</h3>
             <span className="text-xs text-slate-400">Click monthly revenue to adjust</span>
           </div>
 

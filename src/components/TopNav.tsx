@@ -57,15 +57,15 @@ export const TopNav: React.FC<TopNavProps> = ({
   const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: 'vampiee_os', label: 'Vampiee OS — inside Brain Hub', icon: <Monitor className="w-4 h-4 text-rose-400" />, badge: 'OS' },
     { id: 'chat', label: 'Voice & Terminal', icon: <MessageSquare className="w-4 h-4" /> },
-    { id: 'laptop', label: 'Laptop & Overlay', icon: <Laptop className="w-4 h-4 text-purple-400" />, badge: 'Agent' },
-    { id: 'apps', label: 'Trading & Apps', icon: <LineChart className="w-4 h-4 text-emerald-400" />, badge: 'Live Real' },
-    { id: 'music', label: 'Daily Music & Spotify', icon: <Music className="w-4 h-4 text-rose-400" />, badge: 'Studio' },
-    { id: 'contacts', label: 'Google Contacts', icon: <Users className="w-4 h-4" />, badge: 'OAuth' },
+    { id: 'laptop', label: 'Laptop & Overlay', icon: <Laptop className="w-4 h-4 text-purple-400" />, badge: 'Local' },
+    { id: 'apps', label: 'Trading & Apps', icon: <LineChart className="w-4 h-4 text-emerald-400" />, badge: 'Links' },
+    { id: 'music', label: 'Daily Music & Spotify', icon: <Music className="w-4 h-4 text-rose-400" />, badge: 'Demo/local' },
+    { id: 'contacts', label: 'Google Contacts', icon: <Users className="w-4 h-4" />, badge: 'Login needed' },
     { id: 'mind_sync', label: 'Wants, Needs & Mind', icon: <Heart className="w-4 h-4" /> },
-    { id: 'ai_sync', label: 'AI Sync Grid', icon: <Layers className="w-4 h-4" />, badge: '6 AIs' },
+    { id: 'ai_sync', label: 'AI Sync Grid', icon: <Layers className="w-4 h-4" />, badge: 'Invite' },
     { id: 'investments', label: 'Investment Vault', icon: <TrendingUp className="w-4 h-4" /> },
     { id: 'monetization', label: 'Monetization Engine', icon: <Zap className="w-4 h-4" /> },
-    { id: 'work', label: 'Work & Calendar', icon: <Briefcase className="w-4 h-4" />, badge: 'Calendar' },
+    { id: 'work', label: 'Work & Calendar', icon: <Briefcase className="w-4 h-4" />, badge: 'Demo/local' },
   ];
 
   return (
@@ -90,7 +90,7 @@ export const TopNav: React.FC<TopNavProps> = ({
             </h1>
           </div>
           <p className="text-[11px] text-slate-400">
-            Brain Hub home • Vampiee OS inside Brain Hub • Multi-AI Sync • Wealth &amp; Work
+            Brain Hub home • Vampiee OS inside Brain Hub • AI Board invites • Wealth &amp; Work
           </p>
         </div>
       </div>

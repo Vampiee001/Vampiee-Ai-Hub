@@ -150,7 +150,7 @@ export const InvestmentVaultView: React.FC<InvestmentVaultViewProps> = ({
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 shadow-lg">
             <span className="text-xs text-slate-400 font-medium uppercase tracking-wider">
-              Total Net Worth
+              Total Net Worth (demo/local)
             </span>
             <div className="flex items-baseline space-x-2 mt-1">
               <span className="text-2xl font-extrabold text-white font-mono">
@@ -158,7 +158,7 @@ export const InvestmentVaultView: React.FC<InvestmentVaultViewProps> = ({
               </span>
             </div>
             <span className="text-[11px] text-emerald-400 flex items-center gap-1 mt-1 font-mono">
-              <ArrowUpRight className="w-3 h-3" /> Real-time aggregate holdings
+              <ArrowUpRight className="w-3 h-3" /> Local entries only — no bank/broker sync
             </span>
           </div>
 
@@ -195,7 +195,7 @@ export const InvestmentVaultView: React.FC<InvestmentVaultViewProps> = ({
 
           <div className="p-5 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-950 border border-slate-800 shadow-lg">
             <span className="text-xs text-slate-400 font-medium uppercase tracking-wider">
-              Vampiee Health Score
+              Demo Health Score
             </span>
             <div className="flex items-baseline space-x-2 mt-1">
               <span className="text-2xl font-extrabold text-amber-400 font-mono">

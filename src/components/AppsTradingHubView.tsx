@@ -256,7 +256,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
             <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
           </span>
-          <span className="font-mono uppercase tracking-wider text-[11px]">Real-Time Feeds:</span>
+          <span className="font-mono uppercase tracking-wider text-[11px]">Demo tickers (not live prices):</span>
         </div>
 
         {LIVE_TICKERS.map((ticker) => {
@@ -311,14 +311,14 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
           <div className="flex items-center gap-2.5">
             <h1 className="text-xl font-black text-white tracking-wide flex items-center gap-2">
               <TrendingUp className="w-6 h-6 text-rose-500" />
-              TRADING SUITE &amp; REAL APPS HUB
+              TRADING LINKS &amp; APPS HUB
             </h1>
             <span className="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 text-[10px] font-mono uppercase tracking-wider font-semibold">
-              Live Connected
+              Links only — login on each site
             </span>
           </div>
           <p className="text-xs text-slate-400 mt-1">
-            Access your real trading platforms (Binance, TradingView, Bybit, DEX, MT5) and real everyday apps in one synchronized command terminal.
+            Links open each platform in a new tab — you log in there. No exchange account is connected inside Brain Hub. TradingView chart embed below is real; ticker prices above are demo.
           </p>
         </div>
 
@@ -334,7 +334,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
               }`}
             >
               <LineChart className="w-4 h-4" />
-              Live Charts &amp; Trading
+              TradingView Chart + Links
             </button>
             <button
               onClick={() => setActiveTab('apps_directory')}
@@ -345,7 +345,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
               }`}
             >
               <Grid className="w-4 h-4" />
-              All Real Apps ({apps.length})
+              All App Links ({apps.length})
             </button>
             <button
               onClick={() => setActiveTab('trade_journal')}
@@ -411,7 +411,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
               <div className="flex items-center gap-3">
                 <span className="text-xs font-extrabold text-white flex items-center gap-1.5">
                   <Radio className="w-4 h-4 text-rose-500 animate-pulse" />
-                  Live TradingView Engine:
+                  TradingView chart embed (real):
                 </span>
 
                 <div className="flex items-center gap-1.5 flex-wrap">
@@ -454,7 +454,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
             {/* Embedded Responsive TradingView Iframe Widget */}
             <div className="w-full h-[540px] bg-slate-950 relative">
               <iframe
-                title="TradingView Live Chart"
+                title="TradingView Chart"
                 src={`https://s.tradingview.com/widgetembed/?frameElementId=tradingview_widget&symbol=${encodeURIComponent(
                   selectedChartSymbol
                 )}&interval=60&hidesidetoolbar=0&symboledit=1&saveimage=1&toolbarbg=0b0f19&studies=%5B%22RSI%40tv-basicstudies%22%2C%22MASimple%40tv-basicstudies%22%5D&theme=dark&style=1&timezone=Etc%2FUTC&studies_overrides=%7B%7D&overrides=%7B%7D&enabled_features=%5B%5D&disabled_features=%5B%5D&locale=en`}
@@ -696,7 +696,7 @@ export const AppsTradingHubView: React.FC<AppsTradingHubViewProps> = ({
         <div className="p-6 space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="text-base font-bold text-white">Live Trade Journal &amp; Signals</h2>
+              <h2 className="text-base font-bold text-white">Trade Journal (local/demo) — not live signals</h2>
               <p className="text-xs text-slate-400">
                 Log entries, position sizing, stop-loss, and targets before executing on Binance or Bybit.
               </p>

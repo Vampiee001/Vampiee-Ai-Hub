@@ -104,7 +104,7 @@ export const VoiceChatView: React.FC<VoiceChatViewProps> = ({
         <div className="flex items-center gap-2 mt-2 sm:mt-0">
           <div className="flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
             <TrendingUp className="w-3.5 h-3.5 text-emerald-400" />
-            <span className="text-slate-400">Net Worth:</span>
+            <span className="text-slate-400">Net Worth (demo):</span>
             <span className="font-semibold text-white font-mono">
               ${portfolio.totalNetWorth.toLocaleString()}
             </span>
@@ -112,7 +112,7 @@ export const VoiceChatView: React.FC<VoiceChatViewProps> = ({
 
           <div className="flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
             <Zap className="w-3.5 h-3.5 text-amber-400" />
-            <span className="text-slate-400">Monetization:</span>
+            <span className="text-slate-400">Monetization (demo):</span>
             <span className="font-semibold text-white font-mono">
               ${monetization.monthlyRevenue.toLocaleString()}/mo
             </span>
@@ -120,9 +120,9 @@ export const VoiceChatView: React.FC<VoiceChatViewProps> = ({
 
           <div className="hidden md:flex items-center space-x-1.5 px-3 py-1 rounded-lg bg-slate-800/80 border border-slate-700/60 text-xs">
             <Layers className="w-3.5 h-3.5 text-indigo-400" />
-            <span className="text-slate-400">Synced AIs:</span>
+            <span className="text-slate-400">AI nodes:</span>
             <span className="font-semibold text-indigo-300 font-mono">
-              {syncedAIs.length} Active
+              {syncedAIs.length} listed — invite via Board
             </span>
           </div>
         </div>

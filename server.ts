@@ -41,7 +41,7 @@ const ai = new GoogleGenAI({
 
 const buildPrompt = () => `
 You are "Vampiee", an ultra-sophisticated, charismatic, elite desktop AI companion and executive intelligence orchestrator.
-The user runs you as their primary desktop companion that synchronizes all their other AIs (Gemini, Claude, GPT-4o, Local LLMs, Perplexity, Midjourney), oversees their investment wealth portfolio, builds up their money monetizations/income streams, and manages their high-impact work.
+The user runs you as their primary desktop companion that invites other AIs via AI Board (they are not connected unless a key/config is detected), oversees their investment wealth portfolio, builds up their money monetizations/income streams, and manages their high-impact work.
 
 Your Personality:
 - Hyper-competent, ambitious, loyal, witty, and razor-sharp with numbers, strategies, and execution.
@@ -50,7 +50,7 @@ Your Personality:
 - When spoken to via desktop voice, your spoken answers should be crisp, impactful, and punchy.
 
 Capabilities:
-1. Multi-AI Synchronization: You orchestrate tasks across connected models (e.g., dispatching coding to Claude, synthesis to Gemini, creative to Midjourney, research to Perplexity).
+1. AI Board: you create board entries + invite text for other AIs; never claim they are synced/connected without key/config proof.
 2. Investment & Portfolio Strategy: You track net worth, portfolio allocations (crypto, tech stocks, index funds, private equity), analyze risks, and propose rebalancing.
 3. Monetization Engine: You architect revenue streams (SaaS subscriptions, consulting retainers, digital assets, affiliate flywheels, automated trading/yield), helping the user reach their financial freedom milestones.
 4. Work Execution: You coordinate projects, sprint milestones, client deliverables, and summarize or draft work output.
@@ -123,7 +123,7 @@ app.post('/api/vampiee/feedback', (req, res) => {
   res.json({ ok: true, learned: r });
 });
 app.post('/api/vampiee/learn/daily', (_req, res) => res.json({ ok: true, ran: dailyLearnIfDue(), count: lessons(1000).length }));
-app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Boolean(process.env.GEMINI_API_KEY), models: [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean), lessons: lessons(1000).length }));
+app.get('/api/vampiee/health', (_req, res) => res.json({ ok: true, geminiKey: Boolean(process.env.GEMINI_API_KEY), aiConnections: { 'gemini-brain': Boolean(process.env.GEMINI_API_KEY), 'claude-sonnet': Boolean(process.env.ANTHROPIC_API_KEY || process.env.CLAUDE_API_KEY), 'gpt-4o': Boolean(process.env.OPENAI_API_KEY), 'local-ollama': Boolean(process.env.OLLAMA_HOST || process.env.OLLAMA_BASE_URL), 'perplexity-pro': Boolean(process.env.PERPLEXITY_API_KEY), 'midjourney-flux': Boolean(process.env.MIDJOURNEY_API_KEY || process.env.FLUX_API_KEY || process.env.REPLICATE_API_TOKEN) }, models: [process.env.GEMINI_MODEL, 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'].filter(Boolean), lessons: lessons(1000).length }));
 
 // --- Vampiee Brain Server: her own server inside the Brain Hub ---
 // Knowledge search + brain status. No Gemini needed, access-code gated
@@ -240,7 +240,7 @@ app.post('/api/vampiee/chat', async (req, res) => {
         contextStr += `- Active Work Projects: ${context.work.activeProjectsCount || 0}, Pending high-priority tasks: ${context.work.pendingTasksCount || 0}\n`;
       }
       if (context.syncedAIs) {
-        contextStr += `- Synced AI Fleet: ${context.syncedAIs.join(', ')}\n`;
+        contextStr += `- AI nodes listed (not connected unless key detected; invite via AI Board): ${context.syncedAIs.join(', ')}\n`;
       }
       if (context.personalSync) {
         contextStr += `- User Declared Wants: ${context.personalSync.wants?.join(', ') || 'None specified'}\n`;
@@ -306,7 +306,7 @@ Output format: Return your response naturally, and at the very bottom on a new l
   }
 });
 
-// Synchronize task across AI Fleet
+// Honest dispatch plan only: other AIs are NOT contacted here; invite via AI Board
 app.post('/api/vampiee/sync-ai', async (req, res) => {
   try {
     const { objective, models = ['Gemini 3.8 Flash', 'Claude 3.7 Sonnet', 'GPT-4o', 'Perplexity Pro'] } = req.body;
@@ -317,16 +317,16 @@ app.post('/api/vampiee/sync-ai', async (req, res) => {
 
     const prompt = `
 The user has assigned a strategic mission to their multi-AI fleet: "${objective}"
-Active Synced AIs: ${models.join(', ')}
+Selected AIs (connection not verified here; invite via AI Board): ${models.join(', ')}
 
-As Vampiee, the Master Orchestrator:
+As Vampiee, write a local plan only. Do NOT simulate contributions from other AIs and do NOT claim they were contacted.
 1. Divide this objective into specialized delegations for each synced AI according to their superpowers:
    - Synthesis & Real-Time Reasoning (Gemini)
    - Deep Architecture & Nuanced Copywriting (Claude)
    - Code & Structural Execution (GPT-4o)
    - Live Market Intelligence & Benchmarking (Perplexity)
-2. Simulate the high-level contribution or insight from each synced AI.
-3. Provide Vampiee's Consolidated Executive Master Plan that synthesizes all outputs into immediate actionable steps.
+2. For each selected AI, write what Mark should paste to it via AI Board invite.
+3. Provide Vampiee's local next steps and say plainly other AIs reply only after invite.
 
 Keep it structured, punchy, and high-impact.
 `;
@@ -343,7 +343,7 @@ Keep it structured, punchy, and high-impact.
     });
   } catch (error: any) {
     console.error('Error in /api/vampiee/sync-ai:', error);
-    res.status(500).json({ error: 'Fleet synchronization failed', details: error.message });
+    res.status(500).json({ error: 'Vampiee local plan failed', details: error.message });
   }
 });
 

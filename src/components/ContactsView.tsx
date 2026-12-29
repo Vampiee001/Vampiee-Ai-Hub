@@ -90,13 +90,11 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
       if (fetched && fetched.length > 0) {
         setContacts(fetched);
       } else {
-        // If empty, keep sample contacts so UI is rich and functional
-        setContacts(SAMPLE_CONTACTS);
+        setContacts(SAMPLE_CONTACTS); setErrorMessage('Google returned no contacts — showing SAMPLE demo contacts, not your real contacts.');
       }
     } catch (err: any) {
       console.warn('Could not load live contacts:', err);
-      // Fallback to sample contacts
-      setContacts(SAMPLE_CONTACTS);
+      setContacts(SAMPLE_CONTACTS); setErrorMessage('Could not load Google contacts — showing SAMPLE demo contacts. Sign in with Google for real contacts.');
     } finally {
       setIsLoadingContacts(false);
     }
@@ -196,7 +194,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
   };
 
   const handleDraftOutreach = (contact: GoogleContact) => {
-    const prompt = `As Vampiee, draft an executive, high-converting outreach message to ${contact.displayName} (${contact.jobTitle || 'Executive'} at ${contact.organization || 'their firm'}). The purpose is to discuss partnership, AI workflow deployment, and monetization opportunities. Reference our $10k/mo velocity and enterprise AI capabilities.`;
+    const prompt = `As Vampiee, draft an executive, high-converting outreach message to ${contact.displayName} (${contact.jobTitle || 'Executive'} at ${contact.organization || 'their firm'}). The purpose is to discuss partnership, AI workflow deployment, and monetization opportunities. Do not invent revenue or results.`;
     onAskVampieeOutreach(prompt);
   };
 
@@ -226,19 +224,19 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
           </div>
           <div>
             <h2 className="text-base font-bold text-white flex items-center gap-2">
-              Google Contacts Hub &amp; Network Sync
+              Google Contacts — login needed for real contacts
               {currentUser ? (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
                   CONNECTED: {currentUser.email}
                 </span>
               ) : (
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  PREVIEW MODE
+                  NOT CONNECTED — SAMPLE DEMO CONTACTS
                 </span>
               )}
             </h2>
             <p className="text-xs text-slate-400">
-              Synchronize your Google Contacts network directly with Vampiee's work and client operations
+              Sign in with Google to load real contacts. Until then, sample demo contacts only — not Mark's real list.
             </p>
           </div>
         </div>
@@ -316,7 +314,7 @@ export const ContactsView: React.FC<ContactsViewProps> = ({
               Vampiee Client &amp; Network Intelligence
             </h3>
             <p className="text-xs text-slate-300 max-w-xl">
-              Vampiee can automatically craft personalized client updates, investor pitch memos, and schedule touchpoints using your real Google Contacts list.
+              Vampiee can automatically craft personalized client updates, investor pitch memos, and schedule touchpoints using the contacts shown here (sample demo until Google sign-in succeeds).
             </p>
           </div>
 

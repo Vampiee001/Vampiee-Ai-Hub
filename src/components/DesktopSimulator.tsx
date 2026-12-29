@@ -183,7 +183,7 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
           <span className="text-slate-500">|</span>
           <span className="text-slate-400 hidden lg:inline">Brain Hub built-in section</span>
 
-          {/* Live Mini Trading Ticker */}
+          {/* Demo mini ticker (not live prices) */}
           <div className="hidden sm:flex items-center space-x-3 bg-slate-900/80 px-2.5 py-1 rounded-lg border border-slate-800 text-[11px] font-mono">
             <span className="text-rose-400 font-bold flex items-center gap-1">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
@@ -479,14 +479,14 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
           {/* Mini Real-Time Vitals Dock */}
           <div className="grid grid-cols-3 gap-2 pt-4">
             <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-center">
-              <span className="text-[9px] text-slate-400 uppercase font-mono block">Net Worth</span>
+              <span className="text-[9px] text-slate-400 uppercase font-mono block">Net Worth (demo)</span>
               <span className="text-xs font-bold text-emerald-400 font-mono">
                 ${portfolioNetWorth.toLocaleString()}
               </span>
             </div>
 
             <div className="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-center">
-              <span className="text-[9px] text-slate-400 uppercase font-mono block">Monetization</span>
+              <span className="text-[9px] text-slate-400 uppercase font-mono block">Monetization (demo)</span>
               <span className="text-xs font-bold text-amber-400 font-mono">
                 ${monthlyRevenue.toLocaleString()}/mo
               </span>
@@ -644,7 +644,7 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
 
         <div className="flex items-center space-x-3 shrink-0">
           <span className="text-[11px] text-slate-400 font-mono hidden md:inline">
-            {connectedApps.length} Apps Connected
+            {connectedApps.length} app links
           </span>
           <button
             onClick={onOpenStudio}
