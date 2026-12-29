@@ -97,3 +97,59 @@ export function healthSummary(input: { geminiKey: boolean; accessCodeSet: boolea
   ];
   return { ok: checks.every((c) => c.name === 'offline-brain' || c.ok || c.name !== 'lessons'), checks };
 }
+
+/** AI Board intent — Mark may type it short/typo'd: "Read Ai Board do sprks task". */
+export const AI_BOARD_RAW_URL = 'https://raw.githubusercontent.com/Vampiee001/Vampiee-Ai-Hub/main/AI-BOARD.md';
+export const AI_BOARD_OPEN_TASKS = [
+  'ChatGPT: connect GitHub Vampiee001/Vampiee-Ai-Hub, read VAMPIEE-KNOWLEDGE.md + AI-BOARD.md, confirm today\'s stone',
+  'Mark: create GitHub repo daily-stones-app (public, no README), tell Spark "repo created"',
+  'Mark laptop: git pull in Vampiee folder, restart Start-Vampiee',
+  'Daily Stones Premium: Gemini + Stripe keys in Cloudflare secrets only, then switch AI Photos live',
+  'WhatsApp laptop bridge: download zip, Start, scan QR, test one message',
+  'Telegram Vampiee Property Bot: Mark /start, tap Owner units, tap a unit',
+  'Render cancel decision about 2026-12-30 (Cloudflare primary)',
+  'KORE ad: Trakheesi permit + Madmoun QR before any spend (paused)',
+];
+export function isAIBoardIntent(message: string): boolean {
+  const m = ' ' + String(message || '').toLowerCase().replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  return /\b(ai board|board tasks?|sprk|sprks|sparks? tasks?|spark task|read .*board|do .*tasks?|laptop hands)\b/.test(m)
+    || (m.includes(' board ') && /(read|do|task|spark|sprk)/.test(m));
+}
+export function parseAIBoardOpenTasks(boardText: string): string[] {
+  const rows: string[] = [];
+  for (const line of String(boardText || '').split('\n')) {
+    const cells = line.split('|').map((c) => c.trim()).filter(Boolean);
+    if (cells.length >= 4 && /^\d+$/.test(cells[0])) rows.push(`${cells[1]} (${cells[2]}, ${cells[3]})`);
+  }
+  return rows;
+}
+export function aiBoardReply(boardText?: string): string {
+  const live = boardText ? parseAIBoardOpenTasks(boardText) : [];
+  const tasks = live.length ? live : AI_BOARD_OPEN_TASKS;
+  return [
+    'Yes Mark, I understand 🧠 AI Board = Spark\'s orders for me. I am Spark\'s laptop hands.',
+    '',
+    'Spark\'s tasks for me (Vampiee OS on laptop):',
+    '1. git pull Vampiee-Ai-Hub in the laptop Vampiee folder, restart Start-Vampiee.',
+    '2. Verify the 🧠 AI Board tab inside my chat box (💬 Chat Vampiee | 🧠 AI Board) and report screenshot/board entry to Mark/Spark.',
+    '3. Every start: read AI-BOARD.md open tasks, claim one with a "doing" entry, do what I can locally (files/code/browser I control), append done-proof. Never spend/post/publish/promise price or terms/handle secrets.',
+    '4. Blocked? I tell Mark ONE exact tap/step, nothing more.',
+    '',
+    (live.length ? 'Open tasks (live AI-BOARD.md just read):' : 'Open tasks (embedded copy — live board fetch unavailable):'),
+    ...tasks.map((t, i) => `${i + 1}. ${t}`),
+    '',
+    'Protocol: read VAMPIEE-KNOWLEDGE.md + AI-BOARD.md first → claim "doing" → do → append done-proof (append only, never delete others).',
+    'If you cannot see the 🧠 AI Board tab in my chat box: Mark, run git pull in the Vampiee folder and restart Start-Vampiee, then tap the AI Board tab.',
+    'Next step: Mark, tell me "claim task 3" or tap the AI Board tab and write my doing entry.',
+  ].join('\n');
+}
+export async function fetchAIBoardReply(fetchFn: typeof fetch = fetch): Promise<string> {
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 4000);
+    const r = await fetchFn(AI_BOARD_RAW_URL, { signal: ctrl.signal });
+    clearTimeout(timer);
+    if (!r.ok) throw new Error(String(r.status));
+    return aiBoardReply(await r.text());
+  } catch { return aiBoardReply(); }
+}

@@ -7,7 +7,7 @@ import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
 import { recordChat, syncDrive, scheduleExport, lessonsTxt, chatTxt, viewerHtml, driveDir } from './vampiee-drive';
-import { MARK_APPS, rankSearch, dailyBlogDraft, healthSummary } from './vampiee-brain';
+import { MARK_APPS, rankSearch, dailyBlogDraft, healthSummary, isAIBoardIntent, aiBoardReply, fetchAIBoardReply } from './vampiee-brain';
 
 dotenv.config();
 
@@ -97,6 +97,7 @@ async function generateVampieeContent(params: {
 // all models down, instead of a 500. Same rules as the knowledge file.
 function offlineReply(message: string): string {
   const m = message.toLowerCase();
+  if (isAIBoardIntent(message)) return aiBoardReply();
   if (/golden visa/.test(m)) return "Golden Visa: AED 2M+ property can qualify for 10-year residency, incl. approved off-plan (Oqood); mortgaged needs bank NOC, subject to DLD/GDRFA approval — never guaranteed. Want options? Share budget + WhatsApp and Mark confirms live.";
   if (/mortgage|loan|ltv/.test(m)) return "Off-plan mortgage: bank-approved projects only, max 50% LTV during construction; developer plan first. How much down payment do you have?";
   if (/kerala|wayanad|kallat/.test(m)) return "Kerala is separate from Dubai off-plan. Share name + WhatsApp and Mark will help you directly.";
@@ -217,6 +218,12 @@ app.post('/api/vampiee/chat', async (req, res) => {
       const ls = lessons(10);
       recordChat(String(message), 'Lessons listed');
       return res.json({ reply: ls.length ? `My latest lessons:\n${ls.map((l) => `- ${l.text}`).join('\n')}` : 'No lessons yet. Teach me: "remember: ..." and I keep it forever.', spokenSummary: 'Here is what I have learned.', suggestions: ['remember: leads first', 'Hot leads plan today'] });
+    }
+
+    if (isAIBoardIntent(String(message))) {
+      const reply = await fetchAIBoardReply();
+      recordChat(String(message), reply);
+      return res.json({ reply, spokenSummary: 'AI Board understood. Spark tasks listed, claim doing, do, report done-proof.', suggestions: ['Claim task 3', 'Open AI Board tab', 'What have you learned?'] });
     }
 
     // Build context string if available

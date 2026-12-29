@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { MARK_APPS, rankSearch, isNearDuplicate, dailyBlogDraft, healthSummary } from '../vampiee-brain';
+import { MARK_APPS, rankSearch, isNearDuplicate, dailyBlogDraft, healthSummary, isAIBoardIntent, aiBoardReply, parseAIBoardOpenTasks } from '../vampiee-brain';
 
 test('registry covers all key apps incl Notes/Memory/EstatePulse', () => {
   const ids = MARK_APPS.map((a) => a.id);
@@ -33,4 +33,13 @@ test('health summary never leaks values', () => {
   const h = healthSummary({ geminiKey: false, accessCodeSet: false, driveConfigured: false, lessons: 5 });
   assert.ok(h.checks.find((c) => c.name === 'offline-brain')!.ok);
   assert.ok(!JSON.stringify(h).match(/AIza|sk-/));
+});
+
+test('AI Board intent incl Mark typo screenshot', () => {
+  assert.ok(isAIBoardIntent('Read Ai Board do sprks task'));
+  assert.ok(isAIBoardIntent('spark task'));
+  assert.ok(!isAIBoardIntent('golden visa options'));
+  const r = aiBoardReply();
+  assert.match(r, /laptop hands/); assert.match(r, /git pull/); assert.match(r, /AI Board tab/); assert.match(r, /done-proof/);
+  assert.equal(parseAIBoardOpenTasks('| 1 | Do thing | Mark | open |').length, 1);
 });
