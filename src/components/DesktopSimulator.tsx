@@ -30,6 +30,7 @@ import { VampieeOrb } from './VampieeOrb';
 import { CartoonBatVampiee } from './CartoonBatVampiee';
 import { AudioWaveform } from './AudioWaveform';
 import { PWAInstallButton } from './PWAInstallButton';
+import { AIBoardPanel } from './AIBoardPanel';
 import { SyncedAIModel, AvatarStyle, PersonalSyncState, ActiveTab, ConnectedAppItem } from '../types';
 import { speechService } from '../utils/speech';
 
@@ -76,6 +77,7 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
 }) => {
   const [wallpaperTheme, setWallpaperTheme] = useState<'cyber' | 'obsidian' | 'nebula'>('cyber');
   const [customPrompt, setCustomPrompt] = useState('');
+  const [chatTab, setChatTab] = useState<'chat' | 'board'>('chat');
   const [isRoaming, setIsRoaming] = useState(false);
   const [roamPos, setRoamPos] = useState({ x: 0, y: 0 });
 
@@ -389,6 +391,20 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
             </button>
           </div>
 
+
+          {/* Chat / AI Board tabs inside the chat box */}
+          <div className="pt-3 flex gap-1.5">
+            <button onClick={() => setChatTab('chat')}
+              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${chatTab === 'chat' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>
+              💬 Chat Vampiee
+            </button>
+            <button onClick={() => setChatTab('board')}
+              className={`flex-1 px-3 py-1.5 rounded-lg text-[11px] font-bold cursor-pointer transition-colors ${chatTab === 'board' ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-300 hover:text-white'}`}>
+              🧠 AI Board
+            </button>
+          </div>
+
+          {chatTab === 'board' ? <AIBoardPanel /> : (<>
           {/* Center Avatar & Voice Stage (Cartoon Bat or Core Orb) */}
           <div className="py-6 flex flex-col items-center justify-center space-y-4">
             {avatarStyle === 'cartoon' ? (
@@ -524,6 +540,8 @@ export const DesktopSimulator: React.FC<DesktopSimulatorProps> = ({
               🚨 "1,000 AED in 3 Days (Bills)"
             </button>
           </div>
+
+          </>)}
 
           {/* Quick text input */}
           <form onSubmit={handlePromptSubmit} className="mt-4 pt-3 border-t border-slate-800 flex gap-2">
