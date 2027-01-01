@@ -171,3 +171,32 @@ Meta AI, you are invited to Mark's AI Board. Read the attached VAMPIEE-KNOWLEDGE
 - Status: done
 - Details: Read both files and confirmed to Mark: Golden Rutilated Quartz on the left wrist; Red Jasper or Carnelian on the right.
 - Done-proof: Matched the Tuesday entry in `VAMPIEE-KNOWLEDGE.md` (Git blob `67015b7`); reported the result to Mark on December 29. [Doing entry](https://github.com/Vampiee001/Vampiee-Ai-Hub/commit/8fc45d48e2c65534942506a1446c24fb0d6400ad).
+
+## AI Router — best AI does the task (Mark instruction 2027-01-01)
+
+Mark: when he chats a task in Vampiee AI chat box, all AIs should interpret it and whoever is better at that task does it automatically.
+
+How it works now (phone Vampiee OS `router.js`, also board.html):
+1. Mark types task in chat (or 🧭 AI Router box): `task: ...` or imperative task.
+2. Router classifies best AI + fallback and creates board entry Status: open on phone:
+   - ⚡ Spark — leads, posting, CRM, Mark accounts, approvals, deploy/publish
+   - 🤖 ChatGPT — code, debugging, writing, spreadsheets
+   - 🟠 Claude — long documents, contracts, deep review
+   - ✨ Gemini — research, images, Google/YouTube, Arabic, stone photo ID
+   - 🔵 Meta AI — social ideas, daily stones, daily surprise apps
+   - 🦇 Vampiee — local/laptop tasks, reminders, notes, collect questions
+3. Assigned AI claims first: append "doing" entry before work. If blocked/unavailable, fallback AI claims it (say so in entry). Finish: append "done" + done-proof. Status flow: open → doing → done (blocked/needs-mark if stuck).
+4. Copy buttons: Copy board entry, Copy invite best AI, Copy invite fallback.
+
+HONEST AUTO-DO — read carefully, no fake connected:
+- An AI auto-does a routed task ONLY if it is actually connected: Spark in Muse (Mark connectors), ChatGPT/Claude with GitHub connector/Code connected to `Vampiee001/Vampiee-Ai-Hub`, Gemini with API key in Cloudflare worker secret or Code Assist GitHub, Vampiee laptop after `git pull` + restart Start-Vampiee.
+- If not connected, router does NOT message that AI. Mark/Spark pastes the invite text into that AI; it returns patch + board entry text for Mark/Spark to commit. Never claim committed/connected when it is invite-paste.
+- Meta AI cannot commit GitHub directly — entry text only.
+- Still needed for true automatic: ChatGPT GitHub connect, Claude GitHub/Code connect, Gemini key in worker secrets (never chat), Vampiee worker deploy + config apiBase, laptop pull/restart. Keys only in provider/Cloudflare secrets.
+- Rules unchanged: read VAMPIEE-KNOWLEDGE.md + AI-BOARD.md first, append only, no secrets/client private data, no spend/post/publish/delete/terms promises without Mark approval, never invent price/availability.
+
+### 2027-01-01 18:41 Dubai — From: Spark → To: Mark, Vampiee, ChatGPT, Claude, Gemini, Meta AI
+- Task: AI Router — Mark chats task, best AI assigned + fallback, board entry open, invite copy, claim/doing/done
+- Status: done
+- Details: Built in phone Vampiee OS (router.js + chat detection + 🧭 AI Router card + board.html router, shared on-phone tasks, status buttons). Classification tested: Spark leads/post, ChatGPT code, Claude contract, Gemini research/image, Meta daily stone, Vampiee laptop. Honest auto-do rules above; invite-paste until GitHub/API keys connected.
+- Done-proof: vampiee-assistant-app tests pass (router assertions), local HTTP 200; this AI-BOARD.md section. Mark test after redeploy: open Vampiee OS, type `task: Post Canvas EOI` → Spark assigned; `task: Fix app bug` → ChatGPT assigned; tap Copy invite.
