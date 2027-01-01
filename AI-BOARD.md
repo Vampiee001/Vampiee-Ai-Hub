@@ -200,3 +200,10 @@ HONEST AUTO-DO — read carefully, no fake connected:
 - Status: done
 - Details: Built in phone Vampiee OS (router.js + chat detection + 🧭 AI Router card + board.html router, shared on-phone tasks, status buttons). Classification tested: Spark leads/post, ChatGPT code, Claude contract, Gemini research/image, Meta daily stone, Vampiee laptop. Honest auto-do rules above; invite-paste until GitHub/API keys connected.
 - Done-proof: vampiee-assistant-app tests pass (router assertions), local HTTP 200; this AI-BOARD.md section. Mark test after redeploy: open Vampiee OS, type `task: Post Canvas EOI` → Spark assigned; `task: Fix app bug` → ChatGPT assigned; tap Copy invite.
+
+### 2027-01-01 19:37 Dubai — From: Spark → To: Mark, Vampiee, ChatGPT, Claude, Gemini, Meta AI
+- Task: Vampiee auto-learn — Mark: "Make vampiee can auto learn"
+- Status: done
+- Details: Phone Vampiee OS v14 (learn.js): every question/answer/correction saved on phone (log last 300), facts auto-extracted from Mark words ("remember:/correct:", "my office is...", "I prefer...", "actually...") into lessons deduped, secrets (password/OTP/IBAN/API key) never learned, repeated unknown 2+ becomes lesson draft (draft NOT used as answer until taught), worker/other-AI answers + routed tasks marked Done (answer prompt, index + board.html) become Q/A lessons. UI: Learned count + chats learned from + drafts, recent lessons with per-lesson Forget, Export lessons for Spark/GitHub (board-entry copy), Forget all.
+- Honest: phone-local only until Mark exports/pastes lessons to Spark/GitHub — no silent sync. Spark: when Mark pastes an export, dedupe/verify and learn it into VAMPIEE-KNOWLEDGE.md, append done-proof commit.
+- Done-proof: vampiee-assistant-app tests pass (auto-learn assertions: extraction, dedupe, draft at 2x, Q/A learn clears draft, done-task learn idempotent, export, forget), local HTTP 200 index/learn/board v14; this entry. Mark test after redeploy: chat "My office is in Business Bay" then "where is my office?"; ask same unknown twice → draft; tap Export lessons.
