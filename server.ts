@@ -7,7 +7,9 @@ import { GoogleGenAI } from '@google/genai';
 import { VAMPIEE_KNOWLEDGE } from './vampiee-knowledge';
 import { teach, lessons, memoryPrompt, dailyLearnIfDue } from './vampiee-memory';
 import { recordChat, syncDrive, scheduleExport, lessonsTxt, chatTxt, viewerHtml, driveDir } from './vampiee-drive';
-import { MARK_APPS, rankSearch, dailyBlogDraft, healthSummary, isAIBoardIntent, aiBoardReply, fetchAIBoardReply } from './vampiee-brain';
+import { MARK_APPS, rankSearch, dailyBlogDraft, healthSummary, isAIBoardIntent, aiBoardReply, fetchAIBoardReply, isStoneIntent, todayStoneReply, isPriceIntent, PRICE_ENQUIRY_REPLY, dubaiWeekday } from './vampiee-brain';
+import { boardTasks, handleBoardCommand } from './vampiee-board';
+import { confirmRequest, secondOpinion } from './vampiee-verify';
 
 dotenv.config();
 
@@ -57,6 +59,7 @@ Capabilities:
 
 MARK'S KNOWLEDGE (personal assistant + real estate + building apps/websites):
 ${VAMPIEE_KNOWLEDGE}
+Today in Dubai is ${dubaiWeekday()}.
 ${memoryPrompt()}
 STYLE: Short answers (max ~120 words) unless Mark asks for detail. Lead with the result, end with ONE next step. If Mark says 'remember:' or 'correct:', that lesson is saved to your memory automatically.
 `;
@@ -98,11 +101,13 @@ async function generateVampieeContent(params: {
 function offlineReply(message: string): string {
   const m = message.toLowerCase();
   if (isAIBoardIntent(message)) return aiBoardReply();
+  if (isStoneIntent(message)) return todayStoneReply();
   if (/golden visa/.test(m)) return "Golden Visa: AED 2M+ property can qualify for 10-year residency, incl. approved off-plan (Oqood); mortgaged needs bank NOC, subject to DLD/GDRFA approval — never guaranteed. Want options? Share budget + WhatsApp and Mark confirms live.";
   if (/mortgage|loan|ltv/.test(m)) return "Off-plan mortgage: bank-approved projects only, max 50% LTV during construction; developer plan first. How much down payment do you have?";
   if (/kerala|wayanad|kallat/.test(m)) return "Kerala is separate from Dubai off-plan. Share name + WhatsApp and Mark will help you directly.";
   if (/limestone|mining|tonne/.test(m)) return "Mining is separate — no quote from me. Share company, specification, volume/tonnes, destination and timeline, and Mark will reply.";
   if (/roi|return|guarantee/.test(m)) return "No guaranteed ROI — figures are indicative only and Mark confirms live. What budget and area are you looking at?";
+  if (isPriceIntent(m)) return PRICE_ENQUIRY_REPLY;
   if (/book|zoom|meeting|viewing/.test(m)) return "Book here: /book/mark (meeting, site visit or Zoom, Dubai time) or WhatsApp Mark +971 58 553 8382.";
   if (/under.*1m|below.*1m|cheap|510/.test(m)) return "Under AED 1M off-plan starts around AED 510K (indicative, subject to availability). Share budget, timeline and WhatsApp — Mark confirms the best live options.";
   if (/lead|qualify|hot/.test(m)) return "Qualify fast: budget, area/beds, timeline, cash or mortgage, end-user or investor, WhatsApp, viewing intent. Hot = budget + timeline + WhatsApp -> call/WhatsApp same day.";
@@ -200,6 +205,35 @@ app.post('/api/vampiee/import', (req, res) => {
 });
 
 // Chat with Vampiee
+// Private board: needs the access code (gate above) or a request from this laptop.
+const boardAllowed = (req: express.Request) =>
+  Boolean(process.env.VAMPIEE_ACCESS_CODE) || ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress || '');
+
+app.get('/api/vampiee/board', (req, res) => {
+  if (!boardAllowed(req)) return res.status(403).json({ error: 'set VAMPIEE_ACCESS_CODE to use the board from another device' });
+  res.json({ tasks: boardTasks() });
+});
+app.post('/api/vampiee/board', (req, res) => {
+  if (!boardAllowed(req)) return res.status(403).json({ error: 'set VAMPIEE_ACCESS_CODE to use the board from another device' });
+  const reply = handleBoardCommand(String(req.body?.command || ''));
+  if (!reply) return res.status(400).json({ error: 'unknown board command' });
+  res.json({ reply, tasks: boardTasks() });
+});
+
+// "confirm: question" → answer as usual, then ask the other connected AIs to check it.
+app.use('/api/vampiee/chat', (req, res, next) => {
+  const question = confirmRequest(req.body?.message);
+  if (!question) return next();
+  req.body.message = question;
+  const send = res.json.bind(res);
+  res.json = (body: any) => {
+    if (!body?.reply) return send(body);
+    secondOpinion(question, body.reply).then((check) => send({ ...body, reply: `${body.reply}\n\n${check}` }));
+    return res;
+  };
+  next();
+});
+
 app.post('/api/vampiee/chat', async (req, res) => {
   try {
     const { message, history = [], context } = req.body;
@@ -208,6 +242,15 @@ app.post('/api/vampiee/chat', async (req, res) => {
       return res.status(400).json({ error: 'Message is required' });
     }
     dailyLearnIfDue();
+    const boardReply = boardAllowed(req) ? handleBoardCommand(String(message)) : null;
+    if (boardReply) {
+      return res.json({ reply: boardReply, spokenSummary: boardReply.split('\n')[0], suggestions: ['show board', 'add task: ', 'Today stone'] });
+    }
+    if (isStoneIntent(String(message))) {
+      const reply = todayStoneReply();
+      recordChat(String(message), reply);
+      return res.json({ reply, spokenSummary: reply.split('.')[0], suggestions: ['show board'] });
+    }
     const teachMatch = String(message).match(/^\s*(remember|correct|teach)[:\s]+(.+)/i);
     if (teachMatch) {
       const r = teach(teachMatch[2], teachMatch[1].toLowerCase() === 'correct' ? 'correction' : 'general', 'chat');

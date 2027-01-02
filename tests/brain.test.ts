@@ -55,3 +55,45 @@ test('AI dispatch honest: invite + board entry, no fake synced claim', () => {
   assert.equal(connectionFor('claude-sonnet', null), false);
   assert.equal(connectionFor('gemini-brain', { 'gemini-brain': true }), true);
 });
+
+import { isStoneIntent, todayStoneReply, isPriceIntent, PRICE_ENQUIRY_REPLY } from '../vampiee-brain';
+test('today stone follows the Dubai weekday', () => {
+  assert.ok(isStoneIntent("What is today's stone?"));
+  assert.ok(!isStoneIntent('limestone price today'));
+  // 21:00 UTC Friday is already Saturday in Dubai
+  assert.match(todayStoneReply(new Date('2027-01-01T21:00:00Z')), /^Saturday.*Lavender Amethyst/);
+});
+test('price enquiry asks qualifying questions and quotes nothing', () => {
+  assert.ok(isPriceIntent('What is the price of Chavelle and is it available?'));
+  assert.match(PRICE_ENQUIRY_REPLY, /budget.*plan to buy.*viewing/);
+  assert.doesNotMatch(PRICE_ENQUIRY_REPLY, /AED/);
+});
+
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { handleBoardCommand } from '../vampiee-board';
+import { confirmRequest, redact, reviewers, secondOpinion } from '../vampiee-verify';
+test('private board: add, claim once, done needs proof', () => {
+  process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'board-'));
+  assert.match(handleBoardCommand('add task: call hot leads')!, /task 1/);
+  assert.match(handleBoardCommand('claim 1')!, /doing/);
+  assert.match(handleBoardCommand('claim task 1')!, /already claimed/);
+  assert.match(handleBoardCommand('done 1')!, /proof/);
+  assert.match(handleBoardCommand('show board')!, /call hot leads/);
+  assert.match(handleBoardCommand('done 1: called')!, /done/);
+  assert.match(handleBoardCommand('add task: password is x')!, /Not saved/);
+  assert.equal(handleBoardCommand('golden visa'), null);
+});
+test('second opinion: honest when unconnected, redacts, reports failures', async () => {
+  assert.equal(confirmRequest('confirm: is it 2M?'), 'is it 2M?');
+  assert.equal(confirmRequest('confirm the viewing'), null);
+  assert.doesNotMatch(redact('a@b.com +971 58 553 8382'), /553|a@b/);
+  assert.equal(reviewers({ OPENAI_API_KEY: 'k' }).length, 0);
+  assert.match(await secondOpinion('q', 'a', []), /Not confirmed/);
+  const list = reviewers({ OPENAI_API_KEY: 'k', OPENAI_MODEL: 'm' });
+  const ok = (async () => new Response(JSON.stringify({ choices: [{ message: { content: 'AGREE. Fine.' } }] }))) as typeof fetch;
+  assert.match(await secondOpinion('q', 'a', list, ok), /ChatGPT: AGREE/);
+  const bad = (async () => new Response('', { status: 401 })) as typeof fetch;
+  assert.match(await secondOpinion('q', 'a', list, bad), /could not check/);
+});

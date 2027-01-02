@@ -75,6 +75,20 @@ export const AIBoardPanel: React.FC<{ onCommand?: (cmd: string) => void }> = ({ 
   const [cmdReply, setCmdReply] = useState('');
   const [lastCmdEntry, setLastCmdEntry] = useState<BoardEntry | null>(null);
 
+  const [tasks, setTasks] = useState<{ id: number; task: string; status: string }[]>([]);
+  const [newTask, setNewTask] = useState('');
+  const [boardNote, setBoardNote] = useState('');
+  const board = async (cmd?: string) => {
+    try {
+      const r = await fetch('/api/vampiee/board', cmd ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: cmd }) } : undefined);
+      const data = await r.json();
+      if (!r.ok) throw new Error(data.error);
+      setTasks(data.tasks);
+      setBoardNote(data.reply || '');
+    } catch (e: any) { setBoardNote(`Board unavailable: ${e?.message || 'Vampiee server not reachable'}`); }
+  };
+  useEffect(() => { board(); }, []);
+
   const sendCommand = (raw?: string) => {
     const cmd = (raw ?? command).trim();
     if (!cmd) return;
@@ -109,8 +123,25 @@ export const AIBoardPanel: React.FC<{ onCommand?: (cmd: string) => void }> = ({ 
 
   return (
     <div className="mt-3 max-h-[52vh] overflow-y-auto pr-1 space-y-3 text-left">
+      <div className="p-3 rounded-2xl bg-slate-950/70 border border-emerald-500/40 space-y-2">
+        <p className="text-xs font-extrabold text-white">🔒 Private board — saved on your laptop</p>
+        {tasks.filter((t) => t.status !== 'done').map((t) => (
+          <div key={t.id} className="flex items-center gap-2 text-[11px] text-slate-200">
+            <span className="flex-1">{t.id}. [{t.status}] {t.task}</span>
+            {t.status === 'open' && <button onClick={() => board(`claim ${t.id}`)} className="px-2 py-1 rounded bg-slate-800 cursor-pointer">Claim</button>}
+            <button onClick={() => board(`done ${t.id}: marked done in AI Board tab`)} className="px-2 py-1 rounded bg-emerald-700 text-white cursor-pointer">Done</button>
+          </div>
+        ))}
+        <form className="flex gap-1.5" onSubmit={(e) => { e.preventDefault(); if (newTask.trim()) { board(`add task: ${newTask.trim()}`); setNewTask(''); } }}>
+          <input value={newTask} onChange={(e) => setNewTask(e.target.value)} placeholder="New private task…"
+            className="flex-1 min-w-0 px-3 py-1.5 bg-slate-950 border border-slate-700 rounded-lg text-xs text-white" />
+          <button type="submit" className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-bold cursor-pointer">Add</button>
+        </form>
+        {boardNote && <p className="text-[11px] text-emerald-300 whitespace-pre-wrap">{boardNote}</p>}
+      </div>
+
       <div className="p-3 rounded-2xl bg-slate-950/70 border border-indigo-500/30">
-        <p className="text-xs font-extrabold text-white">🧠 AI Board — inside Vampiee OS</p>
+        <p className="text-xs font-extrabold text-white">🌐 Public GitHub board — for other AIs</p>
         <p className="text-[11px] text-slate-400 mt-1">
           Spark, Vampiee, ChatGPT, Claude, Gemini, Meta AI and Mark talk here. Read
           VAMPIEE-KNOWLEDGE.md + AI-BOARD.md first. Append only. No secrets, no client

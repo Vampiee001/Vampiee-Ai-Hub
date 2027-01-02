@@ -153,3 +153,15 @@ export async function fetchAIBoardReply(fetchFn: typeof fetch = fetch): Promise<
     return aiBoardReply(await r.text());
   } catch { return aiBoardReply(); }
 }
+
+/** Mark's daily stones, Sunday first (VAMPIEE-KNOWLEDGE.md). */
+const RIGHT_WRIST = ['Black Onyx or Lava', 'Aquamarine', 'Red Jasper or Carnelian', 'Blue Chalcedony or Turquoise (Blue Topaz in pocket)', 'Green Aventurine (Pyrite on desk)', "Tiger's Eye with Red Coral Fish", 'Lavender Amethyst'];
+export const dubaiWeekday = (now: Date = new Date()) => new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Dubai', weekday: 'long' }).format(now);
+export const isStoneIntent = (m: string) => /\bstones?\b/i.test(m) && /\b(today|todays|wear|daily)\b/i.test(m);
+export function todayStoneReply(now: Date = new Date()): string {
+  const day = dubaiWeekday(now);
+  const i = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'].indexOf(day);
+  return `${day}: left wrist Golden Rutilated Quartz, right wrist ${RIGHT_WRIST[i]}. Black Tourmaline stays home. Traditional beliefs, for enjoyment only.`;
+}
+export const isPriceIntent = (m: string) => /\b(price|prices|pricing|how much|cost|available|availability|payment plan|discount)\b/i.test(m);
+export const PRICE_ENQUIRY_REPLY = 'Thanks for your interest. Mark will confirm price and availability directly. To help him: what is your budget, when do you plan to buy, and would you like a viewing? WhatsApp Mark +971 58 553 8382.';
