@@ -56,6 +56,7 @@ export const TopNav: React.FC<TopNavProps> = ({
 
   const tabs: { id: ActiveTab; label: string; icon: React.ReactNode; badge?: string }[] = [
     { id: 'vampiee_os', label: 'Vampiee OS — inside Brain Hub', icon: <Monitor className="w-4 h-4 text-rose-400" />, badge: 'OS' },
+    { id: 'ai_board', label: 'AI Board', icon: <Layers className="w-4 h-4 text-amber-400" />, badge: 'Private' },
     { id: 'chat', label: 'Voice & Terminal', icon: <MessageSquare className="w-4 h-4" /> },
     { id: 'laptop', label: 'Laptop & Overlay', icon: <Laptop className="w-4 h-4 text-purple-400" />, badge: 'Local' },
     { id: 'apps', label: 'Trading & Apps', icon: <LineChart className="w-4 h-4 text-emerald-400" />, badge: 'Links' },

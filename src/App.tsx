@@ -27,6 +27,7 @@ import {
 } from './utils/storage';
 import { speechService } from './utils/speech';
 import { TopNav } from './components/TopNav';
+import { AIBoardPanel } from './components/AIBoardPanel';
 import { VoiceChatView } from './components/VoiceChatView';
 import { PersonalSyncView } from './components/PersonalSyncView';
 import { ContactsView } from './components/ContactsView';
@@ -40,7 +41,7 @@ import { AppsTradingHubView } from './components/AppsTradingHubView';
 import { LaptopCompanionView } from './components/LaptopCompanionView';
 import { OfflineIndicator } from './components/OfflineIndicator';
 
-const VALID_TABS: ActiveTab[] = ['vampiee_os', 'chat', 'laptop', 'apps', 'music', 'contacts', 'mind_sync', 'ai_sync', 'investments', 'monetization', 'work'];
+const VALID_TABS: ActiveTab[] = ['vampiee_os', 'ai_board', 'chat', 'laptop', 'apps', 'music', 'contacts', 'mind_sync', 'ai_sync', 'investments', 'monetization', 'work'];
 
 export default function App() {
   // Navigation & View Mode (also supports PWA launch shortcuts via ?tab=...)
@@ -563,6 +564,12 @@ export default function App() {
                   />
                 </div>
               </section>
+            )}
+
+            {activeTab === 'ai_board' && (
+              <div className="max-w-3xl mx-auto w-full">
+                <AIBoardPanel />
+              </div>
             )}
 
             {activeTab === 'chat' && (
